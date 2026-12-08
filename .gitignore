@@ -1,0 +1,71 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Node.js and Next.js
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Logs and temporary files
+*.log
+*.tmp
+tmp/
+temp/
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Sensitive medical data and local storage
+uploads/
+storage/
+medical-records/
+patient-data/
+private-data/
+
+# AI agent local configuration
+.codex/
+.claude/
+.cursor/
