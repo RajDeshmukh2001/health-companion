@@ -8,7 +8,7 @@ The project aims to demonstrate practical AI engineering concepts while followin
 
 ## 2. Technology Stack
 
-- Frontend: Next.js, TypeScript, Tailwind CSS and shadcn/ui.
+- Frontend: React.js, TypeScript, Tailwind CSS and shadcn/ui.
 - Backend: Python, FastAPI, Pydantic, SQLAlchemy and Alembic.
 - Database: PostgreSQL with pgvector.
 - AI: Google Gemini API and LangChain.
@@ -36,7 +36,10 @@ Do not introduce alternative frameworks or major dependencies without approval.
 
 - Use TypeScript with strict type checking.
 - Avoid unnecessary use of the any type.
-- Follow React and Next.js conventions.
+- Follow React, Vite and TypeScript conventions.
+- Use React Router for client-side routing.
+- Keep business logic and AI integrations in the FastAPI backend.
+- Never expose sensitive environment variables through VITE_ variables.
 - Prefer reusable components where appropriate.
 - Maintain responsive and accessible interfaces.
 - Handle loading, empty, success and error states.

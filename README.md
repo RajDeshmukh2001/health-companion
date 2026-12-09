@@ -16,7 +16,7 @@ Build an AI-powered assistant that retrieves relevant information from a user's 
 
 ### Frontend
 
-- Next.js
+- React.js
 - TypeScript
 - Tailwind CSS
 - shadcn/ui
