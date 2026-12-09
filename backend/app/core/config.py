@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     app_env: Literal["development", "testing", "production"] = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
+    cors_origins: list[str] = ["http://localhost:5173"]
 
     model_config = SettingsConfigDict(
         env_file=".env",
