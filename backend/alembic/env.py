@@ -1,4 +1,6 @@
+from collections.abc import MutableMapping
 from logging.config import fileConfig
+from typing import Literal
 
 from sqlalchemy import create_engine, pool
 
@@ -21,6 +23,21 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
+
+
+def include_name(
+  name: str | None,
+  type_: str,
+  parent_names: MutableMapping[
+    Literal["schema_name", "table_name", "schema_qualified_table_name"],
+    str | None,
+  ],
+) -> bool:
+  if type_ == "table":
+    return name in target_metadata.tables
+
+  return True
+
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -55,6 +72,8 @@ def run_migrations_online() -> None:
       context.configure(
         connection=connection,
         target_metadata=target_metadata,
+        include_schemas=False,
+        include_name=include_name,
       )
 
       with context.begin_transaction():

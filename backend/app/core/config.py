@@ -26,9 +26,16 @@ class Settings(BaseSettings):
   db_name: str
   db_user: str
   db_password: SecretStr
+  db_ssl_mode: Literal["disable", "require", "verify-ca", "verify-full"] = "disable"
+  db_ssl_root_cert: str | None = None
 
   @property
   def database_url(self) -> URL:
+    query: dict[str, str] = {"sslmode": self.db_ssl_mode}
+
+    if self.db_ssl_root_cert:
+      query["sslrootcert"] = self.db_ssl_root_cert
+
     return URL.create(
       drivername="postgresql+psycopg",
       username=self.db_user,
@@ -36,6 +43,7 @@ class Settings(BaseSettings):
       host=self.db_host,
       port=self.db_port,
       database=self.db_name,
+      query=query,
     )
 
 
