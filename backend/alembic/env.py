@@ -4,6 +4,7 @@ from typing import Literal
 
 from sqlalchemy import create_engine, pool
 
+import app.models  # noqa: F401
 from alembic import context
 from app.core.config import get_settings
 from app.db.base import Base

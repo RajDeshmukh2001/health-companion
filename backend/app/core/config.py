@@ -28,6 +28,8 @@ class Settings(BaseSettings):
   db_password: SecretStr
   db_ssl_mode: Literal["disable", "require", "verify-ca", "verify-full"] = "disable"
   db_ssl_root_cert: str | None = None
+  supabase_url: str
+  supabase_jwt_audience: str = "authenticated"
 
   @property
   def database_url(self) -> URL:
@@ -45,6 +47,14 @@ class Settings(BaseSettings):
       database=self.db_name,
       query=query,
     )
+
+  @property
+  def supabase_jwt_issuer(self) -> str:
+    return f"{self.supabase_url.rstrip('/')}/auth/v1"
+
+  @property
+  def supabase_jwks_url(self) -> str:
+    return f"{self.supabase_jwt_issuer}/.well-known/jwks.json"
 
 
 @lru_cache
