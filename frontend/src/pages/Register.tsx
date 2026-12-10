@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import PasswordInput from "@/components/PasswordInput.tsx";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -182,6 +182,13 @@ const Register = () => {
               <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting ? "Creating account..." : "Create account"}
               </Button>
+
+              <p className="text-center text-sm text-muted-foreground">
+                Already have an account?{" "}
+                <Link to="/login" className="text-foreground underline">
+                  Login
+                </Link>
+              </p>
             </FieldGroup>
           </form>
         </CardContent>

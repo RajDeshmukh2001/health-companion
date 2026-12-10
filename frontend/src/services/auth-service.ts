@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { RegisterFormValues } from "@/schemas/auth-schema.ts";
+import type { LoginFormValues, RegisterFormValues } from "@/schemas/auth-schema.ts";
 
 type RegisterInput = Omit<RegisterFormValues, "confirmPassword">;
 
@@ -12,6 +12,19 @@ export async function register(input: RegisterInput) {
         full_name: input.fullName,
       },
     },
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function login(input: LoginFormValues) {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: input.email,
+    password: input.password,
   });
 
   if (error) {

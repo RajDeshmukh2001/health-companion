@@ -31,3 +31,16 @@ export const registerSchema = z
   });
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .pipe(z.email({ error: "Enter a valid email address." })),
+
+  password: z.string().min(1, {
+    error: "Please enter your password.",
+  }),
+});
+
+export type LoginFormValues = z.infer<typeof loginSchema>;
