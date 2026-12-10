@@ -30,11 +30,19 @@ It is not a medical professional, diagnostic system or replacement for clinical 
 
 - Use synthetic medical records during development.
 - Do not commit real medical records to Git.
-- Do not send real medical information to unapproved external AI providers.
+- Do not send real medical information to external AI providers during development.
 - Do not log raw medical documents, private health information or credentials.
 - Store only information required for the application.
 - Enforce user-specific data isolation.
 - Support appropriate deletion of user information.
+
+## Authentication and Database Privacy
+
+- Use verified Supabase access tokens and enforce ownership in every protected backend query.
+- Never log passwords, access tokens, refresh tokens or database credentials.
+- Keep application-table access behind FastAPI; do not expose privileged keys to the browser.
+- RLS and client-role restrictions are enabled for profiles, but the current backend role can bypass RLS.
+- Before production, separate least-privilege runtime and migration roles, verify cross-user isolation, and review browser session security and account lifecycle controls.
 
 ## AI Security
 

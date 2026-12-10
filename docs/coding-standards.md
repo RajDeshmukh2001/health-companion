@@ -31,7 +31,8 @@
 - Validate all external input.
 - Define response models where appropriate.
 - Use dependency injection for shared dependencies.
-- Enforce authorization on protected resources.
+- Enforce authorization on protected resources using the shared `CurrentUser` dependency and verified user UUID.
+- Never trust client-supplied ownership identifiers.
 - Avoid returning sensitive internal fields.
 - Do not expose internal exception details to clients.
 
@@ -72,6 +73,7 @@
 - Use descriptive table and column names.
 - Use migrations for schema changes.
 - Define appropriate constraints and relationships.
+- Preserve Supabase-managed schemas; review Alembic migrations and keep RLS enabled.
 - Use parameterized queries or ORM operations.
 - Never concatenate untrusted input into SQL.
 - Introduce indexes based on actual query requirements.

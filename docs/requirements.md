@@ -22,7 +22,10 @@ Health Companion aims to organize this information and make it easier to underst
 
 ### User Management
 
-- User registration and login.
+- Email/password registration and login through Supabase Auth.
+- Registration requires a full name (2–100 characters after trimming).
+- Session persistence, refresh, protected navigation and logout.
+- Retrieve the current user profile through the authenticated backend API.
 - Secure access to personal information.
 - User-specific data isolation.
 
@@ -75,6 +78,7 @@ Health Companion aims to organize this information and make it easier to underst
 
 ## 6. Out of Scope for Initial MVP
 
+- OAuth, MFA, password reset and account deletion UI for the initial authentication feature.
 - Medical diagnosis.
 - Prescription generation.
 - Medication dosage recommendations.
@@ -88,6 +92,8 @@ Health Companion aims to organize this information and make it easier to underst
 
 ## 7. MVP Acceptance Criteria
 
+- Users can register, log in, access their own profile and log out.
+- Missing, expired or invalid access tokens cannot access protected endpoints.
 - Users can manage synthetic health information.
 - Users can upload and retrieve supported synthetic medical records.
 - The assistant can retrieve relevant user context.

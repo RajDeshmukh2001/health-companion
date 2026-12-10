@@ -35,6 +35,10 @@ Do not include real medical information, passwords, tokens or other secrets.
 - Review dependency vulnerabilities.
 - Avoid exposing sensitive information through logs or error responses.
 
+## Known Development Limitations
+
+The backend currently connects using a privileged Supabase PostgreSQL role that can bypass RLS. Application-level ownership checks are mandatory. Separate restricted runtime and migration roles, verify data isolation and review session security before production. Only synthetic data is permitted; the development backend must not be publicly exposed.
+
 ## Sensitive Data
 
 Real patient information must not be used during development.

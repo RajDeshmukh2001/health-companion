@@ -1,4 +1,3 @@
-
 # Health Companion
 
 An AI-powered personal health information and decision-support assistant designed to help users understand their medical history, medications, allergies and health-related concerns.
@@ -24,7 +23,11 @@ The project is under active development.
 - Frontend and backend application foundations.
 - Frontend-to-backend API communication.
 - Environment-based application configuration.
-- PostgreSQL and pgvector configuration using Docker Compose.
+- Supabase PostgreSQL with pgvector and SSL connectivity.
+- Optional local PostgreSQL and pgvector configuration using Docker Compose.
+- Supabase Auth integration, profile migration and automatic profile creation trigger.
+- JWT verification, reusable authentication dependency and protected `/api/v1/auth/me` endpoint.
+- Profile RLS and restricted client-role access.
 - SQLAlchemy asynchronous database engine and session management.
 - FastAPI database dependency injection.
 - Alembic database migration configuration.
@@ -36,7 +39,8 @@ The project is under active development.
 
 ### Planned
 
-- User registration, authentication and authorization.
+- Frontend registration, login, session management, protected routes and logout.
+- Restricted backend runtime database role (deferred; required before production).
 - Personal health profiles.
 - Medical conditions and allergy management.
 - Medication management.
@@ -72,12 +76,12 @@ The project is under active development.
 - SQLAlchemy
 - Psycopg 3
 - Alembic
+- PyJWT with cryptography support
 
 ### Database
 
-- PostgreSQL 18
+- Supabase PostgreSQL and Auth
 - pgvector
-- Docker Compose
 
 Application database operations use asynchronous SQLAlchemy sessions. Database migrations use a separate synchronous SQLAlchemy engine.
 
@@ -116,7 +120,8 @@ Install the following tools before setting up the project:
 - [Git](https://git-scm.com/)
 - [Node.js](https://nodejs.org/) and npm
 - [uv](https://docs.astral.sh/uv/)
-- [Docker](https://www.docker.com/) with Docker Compose
+- A dedicated [Supabase](https://supabase.com/) development project
+- [Docker](https://www.docker.com/) with Docker Compose (optional)
 
 Python 3.12 is required by the backend and can be managed through uv.
 
@@ -131,11 +136,9 @@ git --version
 node --version
 npm --version
 uv --version
-docker --version
-docker compose version
 ```
 
-Ensure the Docker engine is running before starting the database.
+Docker is not required for the primary Supabase development environment.
 
 ## Getting Started
 
@@ -146,56 +149,23 @@ The following instructions use PowerShell on Windows. Run each command from the 
 Copy the repository's clone URL from GitHub.
 
 ```powershell
-git clone <repository-url>
+git clone https://github.com/RajDeshmukh2001/health-companion
 cd health-companion
 ```
 
-Replace `<repository-url>` with the actual GitHub repository URL.
+### 2. Configure Supabase
 
-### 2. Configure the Database Environment
+Create a dedicated development project. Enable email/password authentication and use asymmetric JWT signing keys (ES256 or RS256). Disable anonymous sign-ins. For synthetic development accounts only, email confirmation may be disabled to allow immediate sign-in. Set the Auth site URL to `http://localhost:5173`.
 
-From the repository root:
+Keep the Data API and automatic API grants disabled; enable automatic RLS on new tables. Use the SQL Editor to enable pgvector:
 
-```powershell
-Copy-Item .env.example .env
+```sql
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
 ```
 
-Configure the following variables in the root `.env` file:
+Use the project's Session pooler connection details from the Connect dialog and its public CA certificate. Enable SSL enforcement. See [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres) and [Auth signing keys](https://supabase.com/docs/guides/auth/signing-keys).
 
-```dotenv
-POSTGRES_DB=health_companion
-POSTGRES_USER=health_companion_user
-POSTGRES_PASSWORD=replace_with_local_password
-POSTGRES_PORT=5433
-```
-
-Use dedicated local development credentials. Do not reuse production credentials.
-
-The database is exposed only on the local host through `127.0.0.1`.
-
-Do not overwrite an existing `.env` file when repeating the setup.
-
-### 3. Start PostgreSQL
-
-From the repository root:
-
-```powershell
-docker compose up -d db
-```
-
-Check the database container status:
-
-```powershell
-docker compose ps
-```
-
-Wait until the database container is healthy before proceeding.
-
-PostgreSQL runs inside Docker on port `5432` and is accessible from the host through port `5433` by default.
-
-The database uses a persistent Docker volume.
-
-### 4. Install Backend Dependencies
+### 3. Install Backend Dependencies
 
 From the repository root:
 
@@ -204,71 +174,64 @@ cd backend
 uv sync --locked
 ```
 
-uv manages the backend Python environment and installs dependencies using the committed lockfile.
+### 4. Configure the Backend Environment
 
-### 5. Configure the Backend Environment
-
-From `backend/`:
+From `backend/`, copy the example only if `.env` does not exist:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Keep the existing application configuration from `.env.example` and configure the database variables:
+Replace the database placeholders with your project's actual connection details:
 
 ```dotenv
-DB_HOST=127.0.0.1
-DB_PORT=5433
-DB_NAME=health_companion
-DB_USER=health_companion_user
-DB_PASSWORD=replace_with_local_password
-```
-
-The database name, username, password and host port must match the root database environment configuration.
-
-Use the same local password configured in the root `.env` file.
-
-Ensure the configured CORS origins include the frontend development URL:
-
-```dotenv
+DB_HOST=YOUR_SESSION_POOLER_HOST
+DB_PORT=5432
+DB_NAME=postgres
+DB_USER=YOUR_SESSION_POOLER_USERNAME
+DB_PASSWORD=YOUR_DATABASE_PASSWORD
+DB_SSL_MODE=verify-full
+DB_SSL_ROOT_CERT=certs/supabase-ca.crt
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_JWT_AUDIENCE=authenticated
 CORS_ORIGINS=["http://localhost:5173"]
 ```
 
-Do not commit the backend `.env` file.
+Use the raw database password; SQLAlchemy constructs the URL. Use the CA certificate for your own project at the configured path. The existing example contains local host/port placeholders; replace them for Supabase. Never commit `.env`, private keys or credentials. A public CA certificate is not a private key.
 
-### 6. Apply Database Migrations
+### 5. Apply Database Migrations
 
-From `backend/`:
+Use a fresh dedicated Supabase development project without existing users, or plan a profile backfill before applying the profile migration. From `backend/`:
 
 ```powershell
 uv run alembic upgrade head
-```
-
-The initial migration enables the PostgreSQL `vector` extension.
-
-Verify the current migration revision:
-
-```powershell
 uv run alembic current
+uv run alembic check
 ```
 
-The current revision should be marked as `head` after all migrations have been applied.
+Migrations enable pgvector and create `public.profiles`, its foreign key to `auth.users`, RLS and the signup trigger. Review generated migrations before applying them. Do not downgrade the initial extension migration on Supabase.
+
+### 6. Verify Authentication Configuration
+
+Open `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` and verify that the current signing key is asymmetric. The backend does not require a Supabase service-role key or signing secret. Registration must supply `full_name` metadata (trimmed, 2–100 characters).
 
 ### 7. Start the Backend
 
 From `backend/`:
 
 ```powershell
-uv run uvicorn app.main:app --reload --loop asyncio
+uv run fastapi dev app/main.py
 ```
 
 The backend runs at:
-
+```bash
 http://localhost:8000
+```
 
 Swagger API documentation is available at:
-
+```bash
 http://localhost:8000/docs
+```
 
 On Windows, Psycopg asynchronous operations require a compatible asyncio event loop. The database readiness endpoint has been manually verified in the current Windows development environment.
 
@@ -280,7 +243,7 @@ Open a new terminal from the repository root:
 
 ```powershell
 cd frontend
-npm ci
+npm install
 ```
 
 This installs frontend dependencies using the committed package lockfile.
@@ -310,10 +273,11 @@ npm run dev
 ```
 
 Open the frontend at:
-
+```bash
 http://localhost:5173
+```
 
-The database, backend and frontend must be running for database-backed application functionality.
+The Supabase project must be reachable and the backend and frontend must be running for database-backed functionality. Frontend authentication is not implemented yet.
 
 ## Application URLs
 
@@ -325,8 +289,9 @@ The database, backend and frontend must be running for database-backed applicati
 | ReDoc | http://localhost:8000/redoc |
 | Health endpoint | http://localhost:8000/api/v1/health |
 | Readiness endpoint | http://localhost:8000/api/v1/ready |
+| Current user | http://localhost:8000/api/v1/auth/me |
 
-The local PostgreSQL connection uses `127.0.0.1:5433` by default.
+The primary database is the configured Supabase project; local Docker uses `127.0.0.1:5433` only for isolated experiments.
 
 ## Health and Readiness Endpoints
 
@@ -366,9 +331,17 @@ Expected successful response:
 
 The readiness endpoint returns HTTP 503 when the database or required extension is unavailable.
 
+## Authentication Endpoint
+
+`GET /api/v1/auth/me` requires `Authorization: Bearer <access_token>` from Supabase Auth. It returns the verified user's `id`, `full_name`, `email` and `created_at`. Missing or invalid tokens return 401, a missing profile returns 404, and database or JWKS connection failures return 503. Email is taken from the verified token and may reflect its issuance time.
+
+For manual testing, register a synthetic account through Supabase Auth with `full_name` metadata, then use its access token in Swagger UI. Never share access or refresh tokens. Frontend session management is planned separately.
+
 ## Database Management
 
-### Docker Compose Commands
+### Docker Compose Commands (Optional)
+
+Standalone Docker PostgreSQL does not contain Supabase Auth or `auth.users`; the full migration chain and authentication flow require Supabase. Do not point the normal application at this database expecting authentication to work. Local and cloud data are not synchronized.
 
 Run from the repository root:
 
@@ -398,7 +371,7 @@ Run from `backend/`:
 | `uv run alembic check` | Detect pending autogenerated schema changes |
 | `uv run alembic revision -m "message"` | Create a manual migration |
 | `uv run alembic revision --autogenerate -m "message"` | Generate a migration from model changes |
-| `uv run alembic downgrade -1` | Revert the latest migration |
+| `uv run alembic downgrade -1` | Revert the latest migration only after explicit review and approval |
 
 Review generated migrations before applying them.
 
@@ -408,42 +381,23 @@ Review the potential data impact before executing downgrade operations.
 
 ### Start an Existing Development Environment
 
-After completing the initial setup, use the following commands for daily development.
-
-From the repository root:
+Ensure the Supabase development project is reachable. From `backend/`:
 
 ```powershell
-docker compose up -d db
+uv run uvicorn app.main:app --reload --loop asyncio
 ```
 
-From `backend/`:
-
-```powershell
-uv run alembic upgrade head
-uv run fastapi dev app/main.py
-```
-
-From `frontend/` in a separate terminal:
+Apply reviewed pending migrations with `uv run alembic upgrade head` when needed. From `frontend/` in a separate terminal:
 
 ```powershell
 npm run dev
 ```
 
-There is no need to reinstall dependencies or recreate environment files every time the application starts.
-
-Synchronize dependencies when their manifests or lockfiles change.
+Synchronize dependencies when manifests or lockfiles change. Do not recreate environment files on every startup.
 
 ### Stop the Development Environment
 
-Stop the frontend and backend servers using `Ctrl+C` in their respective terminals.
-
-From the repository root:
-
-```powershell
-docker compose stop db
-```
-
-The database data remains available in the persistent Docker volume.
+Stop the frontend and backend with `Ctrl+C`. Supabase remains hosted independently. Stop optional Docker containers only if you started them.
 
 ## Code Quality and Testing
 
@@ -549,6 +503,8 @@ Read the relevant documentation before introducing new features or architectural
 - Never upload or commit actual patient records.
 - Never expose sensitive medical information in application logs.
 - Enforce authentication, authorization and data isolation when implementing protected features.
+- The current backend database role is privileged and can bypass RLS. Least-privilege runtime credentials and separate migration credentials are deferred; this is a production blocker.
+- Never use real patient data or expose the development backend publicly.
 
 ## Medical Disclaimer
 

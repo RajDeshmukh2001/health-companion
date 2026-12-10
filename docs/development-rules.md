@@ -15,7 +15,7 @@
 - Keep dependencies and lockfiles consistent.
 - Run relevant quality checks.
 - Document important technical decisions.
-- Update development progress after meaningful milestones.
+- Update the existing Notion ticket and relevant documentation after meaningful milestones.
 - Explain unfamiliar concepts in simple language.
 - Ask for clarification when necessary.
 
@@ -37,6 +37,8 @@
 - Do not commit, push or merge without permission.
 - Do not claim successful execution without verification.
 - Do not use real patient information during development.
+- Do not modify Supabase-managed objects except approved integration migrations.
+- Do not treat RLS as sufficient protection for privileged backend connections.
 
 ## Dependency Management
 

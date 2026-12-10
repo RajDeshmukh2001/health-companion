@@ -38,6 +38,7 @@ Business logic, medical-data processing and AI integrations must remain in the b
 - PostgreSQL with pgvector
 - SQLAlchemy and Psycopg 3
 - Alembic
+- PyJWT with cryptography support
 
 ### Logical Layers
 
@@ -53,26 +54,54 @@ Introduce layers only when required by actual functionality.
 
 ## Database
 
-PostgreSQL is the configured primary database for local development. The root `compose.yaml` runs the pgvector-enabled PostgreSQL image with a persistent volume, a container health check, and a host-local port mapping. Compose reads `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and optional `POSTGRES_PORT` from the root `.env`. The backend reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` from `backend/.env` through Pydantic Settings; database name, user, and password are required. The two sets of values must agree. Secret values are not stored in source-controlled examples.
+Supabase PostgreSQL is the primary development database, accessed through the Session pooler with SSL certificate verification. Backend settings construct a `postgresql+psycopg` URL using `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE` and `DB_SSL_ROOT_CERT`. Secrets remain in `backend/.env`.
 
-The backend constructs a `postgresql+psycopg` URL from settings. Its SQLAlchemy asynchronous engine uses connection pre-ping and hidden SQL parameters. An `async_sessionmaker` supplies request-scoped `AsyncSession` instances through FastAPI dependency injection. The application lifespan disposes of the engine on shutdown. A shared declarative `Base` provides metadata with naming conventions for indexes, unique, check, foreign-key, and primary-key constraints.
+The asynchronous SQLAlchemy engine uses connection pre-ping and hidden SQL parameters. Request-scoped sessions come from `async_sessionmaker` through FastAPI dependency injection. The application lifespan disposes of the engine. Shared declarative metadata defines constraint naming conventions.
 
-Alembic uses the same settings and `Base.metadata`, but a separate synchronous SQLAlchemy engine for migrations (with `NullPool` and disposal after use). The initial migration creates the PostgreSQL `vector` extension; no application tables or vector columns have been migrated yet. Migration commands run from `backend/` after the database starts: `uv run alembic upgrade head` to apply migrations and `uv run alembic downgrade -1` to reverse the latest migration. Reversing the initial migration drops the extension; use that command only when the data impact is understood.
+Alembic uses a separate synchronous engine with `NullPool`. Autogeneration filters reflected tables to application metadata; intentional table drops require explicit migration review. The initial migration enables pgvector; the profile migration creates `public.profiles`, RLS and the signup trigger. Do not downgrade the initial extension migration on Supabase.
 
-The versioned `GET /api/v1/health` endpoint reports application liveness without a database query. `GET /api/v1/ready` runs `SELECT 1` and checks `pg_extension` for `vector`; it returns HTTP 503 when the database is unavailable or the extension is absent. The current source does not configure a Windows-specific asyncio event-loop policy, so Windows asynchronous database compatibility is not established by this configuration and must be verified in the target environment.
+The optional root Docker Compose configuration provides standalone PostgreSQL 18 with pgvector for isolated experiments. It has no Supabase Auth schema and cannot run the complete authentication migration chain. Local and cloud databases are independent.
 
-Planned application data includes:
+`GET /api/v1/health` checks liveness. `GET /api/v1/ready` checks connectivity and pgvector, returning 503 on failure. The Windows development command `uv run fastapi dev app/main.py` has been used successfully.
 
-- Users.
-- Health profiles.
-- Medical conditions.
-- Allergies.
-- Medications.
-- Medical record metadata.
-- Conversations and messages.
-- Document embeddings.
+### User Profile (Implemented)
 
-The initial migration is configured to enable pgvector, but vector similarity search is planned. The final database schema will be designed during feature implementation.
+| Column | Type | Purpose |
+| --- | --- | --- |
+| `id` | UUID | Primary key and foreign key to `auth.users.id`, ON DELETE CASCADE |
+| `full_name` | VARCHAR(100) | Application display name |
+| `created_at` | TIMESTAMPTZ | Creation timestamp |
+| `updated_at` | TIMESTAMPTZ | Update timestamp |
+
+Supabase owns authentication identities and credentials. The application does not duplicate passwords or email in the profile table. The `public.handle_new_user()` security-definer function runs after insertion into `auth.users`, validates and trims `full_name` metadata, and creates the profile in the same transaction. Invalid metadata prevents registration. SQLAlchemy references `auth.users` through separate metadata, not an application-managed model.
+
+Planned application data includes health profiles, medical conditions, allergies, medications, medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
+
+## Authentication Architecture
+
+Backend authentication is implemented; frontend authentication is planned.
+
+```mermaid
+flowchart LR
+  UI[React frontend - planned auth] -->|Registration and login| SA[Supabase Auth]
+  SA -->|Access and refresh tokens| UI
+  UI -->|Bearer access token| API[FastAPI]
+  API -->|Public signing keys| JWKS[Supabase JWKS]
+  API -->|SQLAlchemy over SSL| DB[Supabase PostgreSQL]
+  SA -->|Signup trigger| DB
+```
+
+The backend validates tokens using PyJWT, allowing ES256 and RS256. It checks signature, issuer, audience, expiration, issued-at, UUID subject, authenticated role, nonempty email and non-anonymous identity. JWKS sets are cached for 300 seconds with a five-second retrieval timeout. The synchronous authentication dependency avoids blocking the asynchronous event loop.
+
+`CurrentUser` provides the verified identity. `GET /api/v1/auth/me` queries the profile using that UUID and returns `id`, `full_name`, `email` and `created_at`. Invalid or missing credentials return 401, absent profiles return 404, and database or JWKS connection failures return 503. Email comes from the verified token.
+
+Planned frontend integration uses the Supabase JavaScript SDK for email/password registration, login, session persistence and refresh. Application data requests go exclusively through FastAPI. Browser session storage is acceptable only for this synthetic development MVP; review XSS and session security before production. Logout will clear the local session but does not guarantee immediate revocation of issued access tokens.
+
+### Database Authorization
+
+RLS is enabled on `public.profiles` and access is revoked from PUBLIC, anon and authenticated roles. No client-facing profile policies are needed for the current backend-only access model. The Data API is disabled in the development project.
+
+The current runtime connection uses a privileged database role that can bypass RLS. JWT identity is not automatically propagated to PostgreSQL. Every protected query must enforce ownership using the verified user UUID. Separate least-privilege runtime and migration credentials and verify cross-user isolation before production or real-data use.
 
 ## AI Architecture
 
@@ -112,8 +141,3 @@ Planned components:
 - Appropriate HTTP status codes.
 - Consistent error responses.
 
-## Deployment
-
-Frontend, backend and database may be deployed independently.
-
-Hosting providers and production infrastructure have not yet been finalized.

@@ -1,4 +1,3 @@
-
 # AI Coding Agent Instructions
 
 ## 1. Project Overview
@@ -16,7 +15,7 @@ The application is not intended to replace qualified medical professionals or pr
 - `backend/alembic/` — Database migration configuration and migration files.
 - `docs/` — Project requirements, architecture, coding standards and development guidelines.
 - `.vscode/` — Shared VS Code workspace configuration.
-- `compose.yaml` — Local PostgreSQL and pgvector configuration.
+- `compose.yaml` — Optional standalone PostgreSQL and pgvector experiments.
 
 Keep frontend, backend and infrastructure responsibilities separate.
 
@@ -47,7 +46,8 @@ If required context is missing or contradictory, report the issue before proceed
 
 - Frontend: React, Vite, TypeScript, Tailwind CSS, shadcn/ui and React Router.
 - Backend: Python 3.12, FastAPI, Pydantic and Pydantic Settings.
-- Database: PostgreSQL 18 with pgvector through Docker Compose.
+- Database: Supabase PostgreSQL with pgvector; Docker PostgreSQL 18 is optional for isolated experiments.
+- Authentication: Supabase Auth and PyJWT with cryptography support.
 - Database access: SQLAlchemy asynchronous engine and sessions with Psycopg 3.
 - Database migrations: Alembic with a synchronous SQLAlchemy engine.
 - Package managers: npm for frontend and uv for backend.
@@ -65,7 +65,7 @@ If required context is missing or contradictory, report the issue before proceed
 - Retrieval-Augmented Generation (RAG).
 - GitHub Actions for continuous integration.
 
-Database infrastructure and the initial pgvector extension migration are implemented. Application-specific database models, medical-data features and AI integrations remain planned.
+Supabase connectivity, pgvector, the profile model and signup trigger, JWT verification, and `/api/v1/auth/me` are implemented. Frontend authentication, medical-data features and AI integrations remain planned. The restricted backend runtime database role is deferred and blocks production use.
 
 Inspect the actual implementation and dependency files before using any planned technology.
 
@@ -107,7 +107,7 @@ Do not introduce alternative frameworks, major dependencies or infrastructure wi
 - Use React Router for client-side routing.
 - Use Tailwind CSS and existing shadcn/ui components for styling.
 - Reuse existing components before creating new ones.
-- Keep business logic, database access and AI integrations in the backend.
+- Keep business logic, database access and AI integrations in the backend. Supabase Auth SDK integration is planned for registration, login and session management only; do not use it for application-table CRUD.
 - Use the configured backend API base URL.
 - Maintain responsive and accessible interfaces.
 - Handle loading, empty, success and error states.
@@ -132,9 +132,24 @@ Do not introduce alternative frameworks, major dependencies or infrastructure wi
 - Keep application liveness and database readiness checks separate.
 - Follow the configured Ruff and mypy rules.
 
+### Authentication Rules
+
+- Reuse `CurrentUser` from `app/api/dependencies.py` for protected endpoints and derive ownership from the verified UUID, never a client-supplied user ID.
+- Verify Bearer access tokens using the existing `app/core/security.py` implementation and Supabase JWKS. Preserve signature, issuer, audience, expiration, role and anonymous-user checks; do not accept unsigned tokens or HS256.
+- Keep blocking JWKS retrieval in a synchronous dependency. Never log access or refresh tokens.
+- Supabase owns credentials and `auth.users`; do not implement custom password storage or duplicate authentication tables.
+- Frontend session management is planned through the Supabase JavaScript SDK. Only publishable keys may be exposed; never expose database credentials or service-role keys.
+- Do not assume logout immediately revokes already issued access tokens.
+
 ## 9. Database Rules
 
-- Use PostgreSQL as the primary application database.
+- Use Supabase PostgreSQL as the primary application database.
+- Use SSL certificate verification for cloud database connections.
+- Preserve Supabase-managed schemas and objects; the explicit signup trigger on `auth.users` is an approved integration.
+- Keep `auth.users` reference metadata separate from application migration metadata. Review autogeneration filters and manually author intentional table drops.
+- Keep RLS enabled and client-role grants restricted. Direct SQLAlchemy connections do not automatically inherit the JWT user identity.
+- The privileged backend role can bypass RLS; enforce ownership in every query. Separate restricted runtime and migration roles before production.
+- Standalone Docker does not support the full Supabase-dependent migration chain. Never downgrade the initial pgvector migration on Supabase.
 - Use SQLAlchemy asynchronous sessions for application database operations.
 - Use Psycopg 3 as the PostgreSQL driver.
 - Reuse the existing database engine, session factory and dependency injection.

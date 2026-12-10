@@ -4,9 +4,10 @@
 
 - Git
 - Node.js and npm
-- Python
+- Python 3.12 (managed by uv)
 - uv
 - VS Code or another suitable editor
+- Dedicated Supabase development project (see [README](README.md))
 
 ## Local Setup
 
@@ -17,14 +18,15 @@ Clone the repository and open its root directory.
 From the backend directory:
 
 - Run `uv sync --locked`.
-- Create `.env` from `.env.example`.
+- Create `.env` from `.env.example` if absent and configure Supabase database, SSL and Auth settings as described in README.
+- Apply reviewed migrations with `uv run alembic upgrade head`.
 - Run `uv run fastapi dev app/main.py`.
 
 ### Frontend
 
 From the frontend directory:
 
-- Run `npm ci`.
+- Run `npm install`.
 - Create `.env` from `.env.example`.
 - Run `npm run dev`.
 
@@ -34,6 +36,7 @@ From the repository root:
 
 - Run `uv tool install pre-commit`.
 - Run `pre-commit install --install-hooks`.
+- Run `pre-commit install --hook-type commit-msg`.
 
 ## Development Workflow
 
@@ -43,10 +46,11 @@ From the repository root:
 - Use meaningful branch names when working on separate branches.
 - Run relevant checks.
 - Review staged changes before committing.
+- Keep `main` stable; use focused branches and pull requests. Review AI-generated review comments before applying changes.
 
 ## Branch Naming
 
-- `feature/feature-name`
+- `feat/feature-name`
 - `fix/issue-name`
 - `refactor/component-name`
 - `docs/document-name`
