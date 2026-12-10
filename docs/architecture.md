@@ -35,9 +35,9 @@ Business logic, medical-data processing and AI integrations must remain in the b
 - FastAPI
 - Pydantic
 - uv
-- PostgreSQL — planned
-- SQLAlchemy — planned
-- Alembic — planned
+- PostgreSQL with pgvector
+- SQLAlchemy and Psycopg 3
+- Alembic
 
 ### Logical Layers
 
@@ -53,9 +53,15 @@ Introduce layers only when required by actual functionality.
 
 ## Database
 
-PostgreSQL is the planned primary database.
+PostgreSQL is the configured primary database for local development. The root `compose.yaml` runs the pgvector-enabled PostgreSQL image with a persistent volume, a container health check, and a host-local port mapping. Compose reads `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and optional `POSTGRES_PORT` from the root `.env`. The backend reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` from `backend/.env` through Pydantic Settings; database name, user, and password are required. The two sets of values must agree. Secret values are not stored in source-controlled examples.
 
-Expected data includes:
+The backend constructs a `postgresql+psycopg` URL from settings. Its SQLAlchemy asynchronous engine uses connection pre-ping and hidden SQL parameters. An `async_sessionmaker` supplies request-scoped `AsyncSession` instances through FastAPI dependency injection. The application lifespan disposes of the engine on shutdown. A shared declarative `Base` provides metadata with naming conventions for indexes, unique, check, foreign-key, and primary-key constraints.
+
+Alembic uses the same settings and `Base.metadata`, but a separate synchronous SQLAlchemy engine for migrations (with `NullPool` and disposal after use). The initial migration creates the PostgreSQL `vector` extension; no application tables or vector columns have been migrated yet. Migration commands run from `backend/` after the database starts: `uv run alembic upgrade head` to apply migrations and `uv run alembic downgrade -1` to reverse the latest migration. Reversing the initial migration drops the extension; use that command only when the data impact is understood.
+
+The versioned `GET /api/v1/health` endpoint reports application liveness without a database query. `GET /api/v1/ready` runs `SELECT 1` and checks `pg_extension` for `vector`; it returns HTTP 503 when the database is unavailable or the extension is absent. The current source does not configure a Windows-specific asyncio event-loop policy, so Windows asynchronous database compatibility is not established by this configuration and must be verified in the target environment.
+
+Planned application data includes:
 
 - Users.
 - Health profiles.
@@ -66,7 +72,7 @@ Expected data includes:
 - Conversations and messages.
 - Document embeddings.
 
-pgvector is planned for vector similarity search. The final database schema will be designed during feature implementation.
+The initial migration is configured to enable pgvector, but vector similarity search is planned. The final database schema will be designed during feature implementation.
 
 ## AI Architecture
 
@@ -75,7 +81,7 @@ Planned components:
 - Gemini API for language-model integration.
 - LangChain where it simplifies retrieval or orchestration.
 - Embedding model for semantic retrieval.
-- PostgreSQL with pgvector for vector storage.
+- PostgreSQL with pgvector for vector storage (extension configured; vector storage planned).
 - Validated medical information sources.
 - Structured response validation.
 - Safety and uncertainty handling.
