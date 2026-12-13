@@ -1,16 +1,30 @@
 import { Route, Routes } from "react-router";
 
+import Dashboard from "@/pages/Dashboard";
 import Home from "@/pages/Home";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/NotFound";
 import Register from "@/pages/Register";
+import GuestRoute from "@/routes/GuestRoute";
+import ProtectedRoute from "@/routes/ProtectedRoute";
 
 const AppRoutes = () => {
   return (
     <Routes>
+      {/* Public routes */}
       <Route path="/" element={<Home />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/login" element={<Login />} />
+
+      {/* Guest-only routes */}
+      <Route element={<GuestRoute />}>
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+      </Route>
+
+      {/* Protected routes */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+      </Route>
+
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

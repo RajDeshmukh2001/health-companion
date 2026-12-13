@@ -43,7 +43,7 @@ const Register = () => {
         return;
       }
 
-      navigate("/", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "An unexpected error occurred. Please try again.",
