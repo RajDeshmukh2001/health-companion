@@ -237,6 +237,7 @@ Examples:
 - `feat(auth): add user registration`
 - `feat(database): configure database migrations`
 - `fix(api): handle invalid request data`
+- `refactor(ui): redesign landing page`
 - `docs: update development instructions`
 - `test(rag): verify source retrieval`
 - `ci: configure GitHub Actions`
@@ -270,28 +271,6 @@ Additional rules:
 - Report failed, skipped or unexecuted checks honestly.
 - Do not claim that functionality works unless it has been appropriately verified.
 
-### Backend Quality Checks
-
-Run from `backend/`:
-
-```sh
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy app
-uv run pytest
-```
-
-### Frontend Quality Checks
-
-Run from `frontend/`:
-
-```sh
-npm run lint
-npm run format:check
-npm run typecheck
-npm run build
-```
-
 ### Repository Quality Checks
 
 Run from the repository root:
@@ -300,11 +279,14 @@ Run from the repository root:
 pre-commit run --all-files
 ```
 
-Use the existing Git hooks for automatic code quality and commit message validation.
-
-Verify migration consistency when modifying database models or migrations.
-
-GitHub Actions should automate the relevant quality checks once continuous integration is configured.
+- Use `pre-commit run --all-files` as the standard quality check.
+- Do not separately execute lint, formatting, type-checking
+  or test commands already covered by pre-commit.
+- Run additional checks only when specifically required
+  by the task or requested by the user.
+- Do not repeatedly run successful checks without changes.
+- Verify migration consistency when modifying database models or migrations.
+- GitHub Actions should automate the relevant quality checks once continuous integration is configured.
 
 ## 15. Documentation and Context
 
