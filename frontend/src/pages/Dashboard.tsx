@@ -1,6 +1,14 @@
+import Logout from "@/components/Logout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { useProfile } from "@/hooks/useProfile";
 
 const Dashboard = () => {
@@ -51,6 +59,10 @@ const Dashboard = () => {
               <p className="font-medium">{new Date(data.created_at).toLocaleDateString()}</p>
             </div>
           </CardContent>
+
+          <CardFooter>
+            <Logout />
+          </CardFooter>
         </Card>
       )}
     </main>
