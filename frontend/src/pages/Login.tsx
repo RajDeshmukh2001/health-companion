@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 
+import Logo from "@/components/Logo";
 import PasswordInput from "@/components/PasswordInput.tsx";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,10 @@ const Login = () => {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-4">
+    <main className="relative flex min-h-svh items-center justify-center p-4">
+      <div className="absolute top-4 left-4">
+        <Logo />
+      </div>
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Welcome back</CardTitle>
@@ -118,7 +122,7 @@ const Login = () => {
 
               <p className="text-center text-sm text-muted-foreground">
                 Don't have an account?{" "}
-                <Link to="/register" className="text-foreground underline">
+                <Link to="/register" className="font-medium text-primary">
                   Register
                 </Link>
               </p>
