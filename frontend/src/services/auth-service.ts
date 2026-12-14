@@ -33,3 +33,13 @@ export async function login(input: LoginFormValues) {
 
   return data;
 }
+
+export async function logout() {
+  const { error } = await supabase.auth.signOut({
+    scope: "local",
+  });
+
+  if (error) {
+    throw error;
+  }
+}
