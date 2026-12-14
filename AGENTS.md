@@ -141,7 +141,25 @@ Do not introduce alternative frameworks, major dependencies or infrastructure wi
 - Frontend session management is planned through the Supabase JavaScript SDK. Only publishable keys may be exposed; never expose database credentials or service-role keys.
 - Do not assume logout immediately revokes already issued access tokens.
 
-## 9. Database Rules
+## 9. UI/UX Implementation Guidelines
+
+- Use the HTML files in `docs/ui-references/` as the source of truth for visual design.
+- Preserve the reference design's colors, typography, spacing, layout and visual hierarchy.
+- Convert reference HTML into reusable React and TypeScript components.
+- Use the existing Tailwind CSS v4, shadcn/ui, Geist and Lucide React setup.
+- Define shared design tokens in the existing global stylesheet.
+- Do not copy external CDN scripts or standalone HTML architecture into the React application.
+- Follow a mobile-first responsive approach, even when the reference design only covers desktop screens.
+- Ensure layouts work at mobile, tablet, laptop and desktop widths.
+- Use mobile navigation drawers, responsive grids, accessible dialogs and appropriate table overflow handling.
+- Prevent horizontal page overflow, clipped content and overlapping elements.
+- Preserve existing authentication, routing, API integration and business logic.
+- Treat mock data in reference files as illustrative only.
+- Implement only the UI and functionality required by the current ticket.
+- Verify responsive behavior at 320px, 375px, 768px, 1024px and 1440px viewport widths.
+- Do not unnecessarily redesign the provided references.
+
+## 10. Database Rules
 
 - Use Supabase PostgreSQL as the primary application database.
 - Use SSL certificate verification for cloud database connections.
@@ -173,7 +191,7 @@ Do not introduce alternative frameworks, major dependencies or infrastructure wi
 - Never hardcode database credentials or expose sensitive SQL parameters in logs.
 - Preserve compatibility with the supported local development environment.
 
-## 10. AI Development Rules
+## 11. AI Development Rules
 
 - Use the approved AI technology stack.
 - Introduce AI frameworks and abstractions only when required.
@@ -190,7 +208,7 @@ Do not introduce alternative frameworks, major dependencies or infrastructure wi
 - Never fabricate medical citations, interaction results or retrieved evidence.
 - Include appropriate tests for hallucinations, prompt injection and unsafe responses when implementing AI features.
 
-## 11. Medical Safety and Privacy
+## 12. Medical Safety and Privacy
 
 The requirements in `docs/safety-and-privacy.md` are mandatory.
 
@@ -206,7 +224,7 @@ The requirements in `docs/safety-and-privacy.md` are mandatory.
 - Never interpret missing interaction information as proof that a medication combination is safe.
 - Escalate potentially serious or uncertain medical concerns to qualified healthcare professionals.
 
-## 12. Git and Version Control Rules
+## 13. Git and Version Control Rules
 
 Follow Conventional Commits:
 
@@ -237,7 +255,7 @@ Additional rules:
 - Fix the underlying cause of failing quality checks instead of weakening their configuration.
 - Suggest an appropriate Conventional Commit message after completing a task.
 
-## 13. Testing and Code Quality
+## 14. Testing and Code Quality
 
 - Use two-space indentation for Python, JavaScript and TypeScript.
 - Treat project configuration files as the authoritative source for automated linting and formatting.
@@ -288,7 +306,7 @@ Verify migration consistency when modifying database models or migrations.
 
 GitHub Actions should automate the relevant quality checks once continuous integration is configured.
 
-## 14. Documentation and Context
+## 15. Documentation and Context
 
 - Treat existing source code and configuration files as the source of truth for current implementation.
 - Treat project requirements and accepted technical decisions as the source of truth for intended behavior.
@@ -303,7 +321,7 @@ GitHub Actions should automate the relevant quality checks once continuous integ
 - Report inconsistencies between documentation and implementation.
 - Preserve sufficient project context for another coding agent to continue development.
 
-## 15. Learning-Oriented Development
+## 16. Learning-Oriented Development
 
 This project is also intended to help the developer learn AI application engineering.
 
@@ -314,7 +332,7 @@ This project is also intended to help the developer learn AI application enginee
 - Avoid unnecessary theoretical explanations.
 - Do not prioritize implementation speed over developer understanding.
 
-## 16. Task Completion
+## 17. Task Completion
 
 After completing a development task, provide:
 
