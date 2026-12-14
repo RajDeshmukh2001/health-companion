@@ -65,6 +65,7 @@ storage/
 medical-records/
 patient-data/
 private-data/
+ui-references/
 
 # AI agent local configuration
 .codex/
