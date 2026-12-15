@@ -54,6 +54,8 @@ Introduce layers only when required by actual functionality.
 
 ## Database
 
+HEALTH-01 adds `health_profiles`, keyed by the authenticated user's `profiles.id` with cascade deletion. Named check constraints validate demographics and measurement ranges. RLS is enabled and client-role grants are revoked, following the backend-only access pattern. `POST /api/v1/health-profile` inserts and commits through the existing request-scoped session; the primary key enforces uniqueness even for concurrent requests. The protected frontend creation form uses the existing authenticated Axios client, React Hook Form, Zod and a non-retrying TanStack Query mutation. No health-profile retrieval or editing is implemented.
+
 Supabase PostgreSQL is the primary development database, accessed through the Session pooler with SSL certificate verification. Backend settings construct a `postgresql+psycopg` URL using `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE` and `DB_SSL_ROOT_CERT`. Secrets remain in `backend/.env`.
 
 The asynchronous SQLAlchemy engine uses connection pre-ping and hidden SQL parameters. Request-scoped sessions come from `async_sessionmaker` through FastAPI dependency injection. The application lifespan disposes of the engine. Shared declarative metadata defines constraint naming conventions.

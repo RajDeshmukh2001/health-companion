@@ -1,0 +1,29 @@
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from app.api.dependencies import CurrentUser, DBSession
+from app.models.health_profile import HealthProfile
+from app.schemas.health_profile import HealthProfileCreate, HealthProfileResponse
+
+router = APIRouter(prefix="/health-profile", tags=["Health Profile"])
+
+
+@router.post("", response_model=HealthProfileResponse, status_code=status.HTTP_201_CREATED)
+async def create_health_profile(
+  payload: HealthProfileCreate, current_user: CurrentUser, db: DBSession
+) -> HealthProfileResponse:
+  profile = HealthProfile(user_id=current_user.id, **payload.model_dump())
+  try:
+    db.add(profile)
+    await db.flush()
+    response = HealthProfileResponse.model_validate(profile)
+    await db.commit()
+  except IntegrityError as exc:
+    await db.rollback()
+    if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) == "pk_health_profiles":
+      raise HTTPException(status_code=409, detail="A health profile already exists.") from exc
+    raise HTTPException(status_code=503, detail="Unable to create health profile.") from exc
+  except SQLAlchemyError as exc:
+    await db.rollback()
+    raise HTTPException(status_code=503, detail="Database is unavailable.") from exc
+  return response

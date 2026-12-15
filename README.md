@@ -18,44 +18,6 @@ The project also demonstrates practical AI engineering concepts, including struc
 
 The project is under active development.
 
-### Implemented
-
-- Frontend and backend application foundations.
-- Frontend-to-backend API communication.
-- Environment-based application configuration.
-- Supabase PostgreSQL with pgvector and SSL connectivity.
-- Optional local PostgreSQL and pgvector configuration using Docker Compose.
-- Supabase Auth integration, profile migration and automatic profile creation trigger.
-- JWT verification, reusable authentication dependency and protected `/api/v1/auth/me` endpoint.
-- Profile RLS and restricted client-role access.
-- SQLAlchemy asynchronous database engine and session management.
-- FastAPI database dependency injection.
-- Alembic database migration configuration.
-- Initial pgvector extension migration.
-- Application health and database readiness endpoints.
-- Development tooling, linting, formatting and type checking.
-- Backend testing infrastructure.
-- Pre-commit hooks and conventional commit validation.
-
-### Planned
-
-- Frontend registration, login, session management, protected routes and logout.
-- Restricted backend runtime database role (deferred; required before production).
-- Personal health profiles.
-- Medical conditions and allergy management.
-- Medication management.
-- Medical report and prescription uploads.
-- Medical document processing.
-- Google Gemini API integration.
-- AI-powered health information assistant.
-- Embedding generation and semantic search.
-- Retrieval-Augmented Generation (RAG).
-- Evidence-based medication interaction screening.
-- AI conversation management.
-- Medical safety controls and AI evaluation.
-- GitHub Actions continuous integration.
-- Application deployment.
-
 ## Technology Stack
 
 ### Frontend
@@ -209,7 +171,7 @@ uv run alembic current
 uv run alembic check
 ```
 
-Migrations enable pgvector and create `public.profiles`, its foreign key to `auth.users`, RLS and the signup trigger. Review generated migrations before applying them. Do not downgrade the initial extension migration on Supabase.
+Migrations enable pgvector and create `public.profiles`, its foreign key to `auth.users`, RLS and the signup trigger. The HEALTH-01 migration also creates `public.health_profiles` with validation constraints, RLS and restricted client access. Review generated migrations before applying them. Do not downgrade the initial extension migration on Supabase.
 
 ### 6. Verify Authentication Configuration
 
@@ -289,7 +251,6 @@ The Supabase project must be reachable and the backend and frontend must be runn
 | ReDoc | http://localhost:8000/redoc |
 | Health endpoint | http://localhost:8000/api/v1/health |
 | Readiness endpoint | http://localhost:8000/api/v1/ready |
-| Current user | http://localhost:8000/api/v1/auth/me |
 
 The primary database is the configured Supabase project; local Docker uses `127.0.0.1:5433` only for isolated experiments.
 
@@ -336,27 +297,6 @@ The readiness endpoint returns HTTP 503 when the database or required extension 
 `GET /api/v1/auth/me` requires `Authorization: Bearer <access_token>` from Supabase Auth. It returns the verified user's `id`, `full_name`, `email` and `created_at`. Missing or invalid tokens return 401, a missing profile returns 404, and database or JWKS connection failures return 503. Email is taken from the verified token and may reflect its issuance time.
 
 For manual testing, register a synthetic account through Supabase Auth with `full_name` metadata, then use its access token in Swagger UI. Never share access or refresh tokens. Frontend session management is planned separately.
-
-## Database Management
-
-### Docker Compose Commands (Optional)
-
-Standalone Docker PostgreSQL does not contain Supabase Auth or `auth.users`; the full migration chain and authentication flow require Supabase. Do not point the normal application at this database expecting authentication to work. Local and cloud data are not synchronized.
-
-Run from the repository root:
-
-| Command | Description |
-| --- | --- |
-| `docker compose up -d db` | Start the database |
-| `docker compose ps` | Check container status |
-| `docker compose logs db` | View database logs |
-| `docker compose stop db` | Stop the database |
-| `docker compose start db` | Restart the stopped database |
-| `docker compose down` | Remove containers while preserving named volumes |
-
-Do not run `docker compose down -v` unless you intentionally want to delete the database volume and its stored data.
-
-Changing the PostgreSQL initialization credentials in `.env` does not automatically update credentials in an already initialized database volume.
 
 ### Alembic Commands
 
