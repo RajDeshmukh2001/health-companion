@@ -42,10 +42,10 @@ const Dashboard = () => {
   const { data, isPending, isError, isFetching, refetch } = useProfile();
 
   return (
-    <main className="mx-auto page-content max-w-[1280px] flex-1 sm:space-y-8 lg:p-8">
+    <main className="mx-auto page-content max-w-7xl flex-1 sm:space-y-8 lg:p-8">
       <section className="page-header" aria-labelledby="welcome-heading">
         <div className="space-y-1">
-          <h1 id="welcome-heading" className="text-headline-md">
+          <h1 id="welcome-heading" className="section-title">
             {data ? `Welcome, ${data.full_name}` : "Welcome to Health Companion"}
           </h1>
           <p className="page-description">
