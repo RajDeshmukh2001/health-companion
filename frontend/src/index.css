@@ -276,15 +276,15 @@
 }
 
 @utility page-title {
-  @apply text-headline-lg text-foreground;
+  @apply text-headline-md text-foreground sm:text-headline-lg;
 }
 
 @utility page-description {
-  @apply text-body-md text-muted-foreground;
+  @apply text-body-sm text-muted-foreground sm:text-body-md;
 }
 
 @utility section-title {
-  @apply text-headline-md text-foreground;
+  @apply text-title-lg text-foreground sm:text-headline-md;
 }
 
 @utility section-spacing {
