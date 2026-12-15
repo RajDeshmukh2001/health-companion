@@ -8,6 +8,19 @@ from app.schemas.health_profile import HealthProfileCreate, HealthProfileRespons
 router = APIRouter(prefix="/health-profile", tags=["Health Profile"])
 
 
+@router.get("", response_model=HealthProfileResponse)
+async def get_health_profile(current_user: CurrentUser, db: DBSession) -> HealthProfileResponse:
+  try:
+    profile = await db.get(HealthProfile, current_user.id)
+  except SQLAlchemyError as exc:
+    raise HTTPException(status_code=503, detail="Database is unavailable.") from exc
+
+  if profile is None:
+    raise HTTPException(status_code=404, detail="Health profile not found.")
+
+  return HealthProfileResponse.model_validate(profile)
+
+
 @router.post("", response_model=HealthProfileResponse, status_code=status.HTTP_201_CREATED)
 async def create_health_profile(
   payload: HealthProfileCreate, current_user: CurrentUser, db: DBSession
