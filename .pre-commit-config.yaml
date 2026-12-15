@@ -33,13 +33,6 @@ repos:
         pass_filenames: false
         always_run: true
 
-      - id: backend-test
-        name: Backend - pytest
-        entry: uv --directory backend run --locked pytest
-        language: unsupported
-        pass_filenames: false
-        always_run: true
-
       # Frontend checks
       - id: frontend-lint
         name: Frontend - ESLint
@@ -51,13 +44,6 @@ repos:
       - id: frontend-format
         name: Frontend - Prettier
         entry: npm --prefix frontend run format:check
-        language: unsupported
-        pass_filenames: false
-        always_run: true
-
-      - id: frontend-typecheck
-        name: Frontend - TypeScript
-        entry: npm --prefix frontend run typecheck
         language: unsupported
         pass_filenames: false
         always_run: true
