@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-export const biologicalSexes = ["male", "female", "intersex", "unknown"] as const;
-export const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+import { biologicalSexes, bloodGroups } from "@/constants/health-profile";
 
 export function today() {
   const now = new Date();
