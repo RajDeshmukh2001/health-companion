@@ -77,9 +77,9 @@ The optional root Docker Compose configuration provides standalone PostgreSQL 18
 
 Supabase owns authentication identities and credentials. The application does not duplicate passwords or email in the profile table. The `public.handle_new_user()` security-definer function runs after insertion into `auth.users`, validates and trims `full_name` metadata, and creates the profile in the same transaction. Invalid metadata prevents registration. SQLAlchemy references `auth.users` through separate metadata, not an application-managed model.
 
-HEALTH-04 adds `medical_conditions`, with generated UUIDs, ownership through `profiles.id`, validated condition details, timestamps and a nullable `deleted_at` reserved for future soft deletion. RLS is enabled and access is revoked from PUBLIC, anon and authenticated roles. `POST /api/v1/health-profile/conditions` derives ownership from `CurrentUser`, flushes and commits through the existing session, and rolls back database failures. The frontend adds conditions through an accessible dialog and a non-retrying mutation. Condition retrieval, editing and deletion are not implemented.
+HEALTH-08 adds `allergies`, linked directly to `profiles.id` rather than `health_profiles`. Its migration follows the existing health-profile migration and does not depend on the unmerged HEALTH-04 condition migration. Named check constraints validate text lengths and enum values, RLS is enabled, and PUBLIC/anon/authenticated grants are revoked. `POST /api/v1/health-profile/allergies` derives ownership from `CurrentUser` and returns only the public allergy fields after committing. Severity is stored as optional user-reported information, not inferred by the application. The frontend uses a create-only dialog with a non-retrying mutation. Allergy retrieval, editing and deletion are deferred.
 
-Planned application data includes allergies, medications, medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
+Planned application data includes medical conditions, medications, medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
 
 ## Authentication Architecture
 
@@ -144,4 +144,3 @@ Planned components:
 - Validated request and response schemas.
 - Appropriate HTTP status codes.
 - Consistent error responses.
-
