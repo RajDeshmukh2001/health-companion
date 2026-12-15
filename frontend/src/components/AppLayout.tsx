@@ -17,7 +17,6 @@ import Logo from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 
 const plannedNavigation = [
-  { label: "Health Profile", icon: UserRoundCheck },
   { label: "Medications", icon: Pill },
   { label: "Medical Records", icon: FileText },
   { label: "AI Health Assistant", icon: Sparkles },
@@ -30,6 +29,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <div className="flex h-16 items-center border-b border-sidebar-border pr-12 pl-5 lg:pr-5">
         <Logo />
       </div>
+
       <nav
         className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-4"
         aria-label="Primary navigation"
@@ -49,6 +49,18 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
           Dashboard
         </NavLink>
+
+        <NavLink
+          to="/health-profile"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded px-3 py-2 text-label-lg transition-colors ${isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-muted-foreground hover:bg-surface-low hover:text-foreground"}`
+          }
+        >
+          <UserRoundCheck className="size-4 shrink-0" aria-hidden="true" />
+          Health Profile
+        </NavLink>
+
         {plannedNavigation.map(({ label, icon: Icon }) => (
           <div
             key={label}
@@ -61,6 +73,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         ))}
       </nav>
+
       <div className="shrink-0 space-y-2 border-t border-sidebar-border p-3">
         <div
           aria-disabled="true"
@@ -97,13 +110,16 @@ const AppLayout = ({ title }: { title: string }) => {
                 <Menu aria-hidden="true" />
               </Button>
             </Dialog.Trigger>
+
             <Dialog.Portal>
               <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/40" />
+
               <Dialog.Content
                 className="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-2rem))] flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl"
                 aria-describedby={undefined}
               >
                 <Dialog.Title className="sr-only">Navigation</Dialog.Title>
+
                 <Dialog.Close asChild>
                   <Button
                     variant="ghost"
@@ -114,10 +130,12 @@ const AppLayout = ({ title }: { title: string }) => {
                     <X aria-hidden="true" />
                   </Button>
                 </Dialog.Close>
+
                 <SidebarContent onNavigate={() => setMenuOpen(false)} />
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
+
           <span className="text-title-lg font-semibold">{title}</span>
         </header>
         <Outlet />

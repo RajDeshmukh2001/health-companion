@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router";
 
 import AppLayout from "@/components/AppLayout";
 import Dashboard from "@/pages/Dashboard";
+import HealthProfile from "@/pages/HealthProfile";
 import Home from "@/pages/Home";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/NotFound";
@@ -25,6 +26,9 @@ const AppRoutes = () => {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout title="Dashboard" />}>
           <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
+        <Route element={<AppLayout title="Health Profile" />}>
+          <Route path="/health-profile" element={<HealthProfile />} />
         </Route>
       </Route>
 
