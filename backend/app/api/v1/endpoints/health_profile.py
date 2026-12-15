@@ -2,8 +2,10 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api.dependencies import CurrentUser, DBSession
+from app.models.allergy import Allergy
 from app.models.health_profile import HealthProfile
 from app.models.medical_condition import MedicalCondition
+from app.schemas.allergy import AllergyCreate, AllergyResponse
 from app.schemas.health_profile import HealthProfileCreate, HealthProfileResponse
 from app.schemas.medical_condition import MedicalConditionCreate, MedicalConditionResponse
 
@@ -59,4 +61,20 @@ async def create_medical_condition(
   except SQLAlchemyError as exc:
     await db.rollback()
     raise HTTPException(status_code=503, detail="Unable to create medical condition.") from exc
+  return response
+
+
+@router.post("/allergies", response_model=AllergyResponse, status_code=status.HTTP_201_CREATED)
+async def create_allergy(
+  payload: AllergyCreate, current_user: CurrentUser, db: DBSession
+) -> AllergyResponse:
+  allergy = Allergy(user_id=current_user.id, **payload.model_dump())
+  try:
+    db.add(allergy)
+    await db.flush()
+    response = AllergyResponse.model_validate(allergy)
+    await db.commit()
+  except SQLAlchemyError as exc:
+    await db.rollback()
+    raise HTTPException(status_code=503, detail="Unable to create allergy.") from exc
   return response
