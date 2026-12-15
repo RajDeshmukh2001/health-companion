@@ -3,7 +3,9 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api.dependencies import CurrentUser, DBSession
 from app.models.health_profile import HealthProfile
+from app.models.medical_condition import MedicalCondition
 from app.schemas.health_profile import HealthProfileCreate, HealthProfileResponse
+from app.schemas.medical_condition import MedicalConditionCreate, MedicalConditionResponse
 
 router = APIRouter(prefix="/health-profile", tags=["Health Profile"])
 
@@ -39,4 +41,22 @@ async def create_health_profile(
   except SQLAlchemyError as exc:
     await db.rollback()
     raise HTTPException(status_code=503, detail="Database is unavailable.") from exc
+  return response
+
+
+@router.post(
+  "/conditions", response_model=MedicalConditionResponse, status_code=status.HTTP_201_CREATED
+)
+async def create_medical_condition(
+  payload: MedicalConditionCreate, current_user: CurrentUser, db: DBSession
+) -> MedicalConditionResponse:
+  condition = MedicalCondition(user_id=current_user.id, **payload.model_dump())
+  try:
+    db.add(condition)
+    await db.flush()
+    response = MedicalConditionResponse.model_validate(condition)
+    await db.commit()
+  except SQLAlchemyError as exc:
+    await db.rollback()
+    raise HTTPException(status_code=503, detail="Unable to create medical condition.") from exc
   return response

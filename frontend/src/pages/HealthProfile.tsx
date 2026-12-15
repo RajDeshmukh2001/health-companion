@@ -1,3 +1,4 @@
+import MedicalConditions from "@/components/health-profile/MedicalConditions";
 import PersonalHealthInformation from "@/components/health-profile/PersonalHealthInformation";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -9,6 +10,7 @@ export default function HealthProfile() {
   return (
     <main className="mx-auto page-content max-w-7xl flex-1 sm:space-y-8 lg:p-8">
       <PersonalHealthInformation userId={user.id} />
+      <MedicalConditions key={user.id} />
     </main>
   );
 }

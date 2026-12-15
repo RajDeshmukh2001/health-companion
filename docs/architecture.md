@@ -77,7 +77,9 @@ The optional root Docker Compose configuration provides standalone PostgreSQL 18
 
 Supabase owns authentication identities and credentials. The application does not duplicate passwords or email in the profile table. The `public.handle_new_user()` security-definer function runs after insertion into `auth.users`, validates and trims `full_name` metadata, and creates the profile in the same transaction. Invalid metadata prevents registration. SQLAlchemy references `auth.users` through separate metadata, not an application-managed model.
 
-Planned application data includes health profiles, medical conditions, allergies, medications, medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
+HEALTH-04 adds `medical_conditions`, with generated UUIDs, ownership through `profiles.id`, validated condition details, timestamps and a nullable `deleted_at` reserved for future soft deletion. RLS is enabled and access is revoked from PUBLIC, anon and authenticated roles. `POST /api/v1/health-profile/conditions` derives ownership from `CurrentUser`, flushes and commits through the existing session, and rolls back database failures. The frontend adds conditions through an accessible dialog and a non-retrying mutation. Condition retrieval, editing and deletion are not implemented.
+
+Planned application data includes allergies, medications, medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
 
 ## Authentication Architecture
 
