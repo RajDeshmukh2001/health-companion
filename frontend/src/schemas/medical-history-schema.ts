@@ -29,3 +29,11 @@ export const medicalHistoryResponseSchema = z.object({
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
 });
+
+export const medicalHistoryPageSchema = z.object({
+  items: z.array(medicalHistoryResponseSchema).max(20),
+  page: z.number().int().min(1),
+  page_size: z.literal(20),
+  total_items: z.number().int().min(0),
+  total_pages: z.number().int().min(0),
+});
