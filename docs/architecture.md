@@ -54,6 +54,8 @@ Introduce layers only when required by actual functionality.
 
 ## Database
 
+HEALTH-12: `POST /api/v1/health-profile/history` creates a medical history entry owned by the verified user through `profiles.id`. Event types are free text; the form sends either a preset or the custom value. RLS and client-role restrictions follow the other health tables. Retrieval, editing and deletion are deferred.
+
 HEALTH-01 adds `health_profiles`, keyed by the authenticated user's `profiles.id` with cascade deletion. Named check constraints validate demographics and measurement ranges. RLS is enabled and client-role grants are revoked, following the backend-only access pattern. `POST /api/v1/health-profile` inserts and commits through the existing request-scoped session; the primary key enforces uniqueness even for concurrent requests. The protected frontend form uses the existing authenticated Axios client, React Hook Form, Zod and a non-retrying TanStack Query mutation. HEALTH-02 adds `GET /api/v1/health-profile`, selecting only by the verified user's UUID and returning 200 or 404. The frontend uses the user-specific `["health-profile", userId]` query key, treats 404 as an empty form, prefills nullable fields and invalidates the query after creation. Existing profiles are read-only; editing remains deferred to HEALTH-03.
 
 Supabase PostgreSQL is the primary development database, accessed through the Session pooler with SSL certificate verification. Backend settings construct a `postgresql+psycopg` URL using `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE` and `DB_SSL_ROOT_CERT`. Secrets remain in `backend/.env`.
