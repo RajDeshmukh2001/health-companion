@@ -25,3 +25,11 @@ class AllergyResponse(AllergyCreate):
   id: UUID
   created_at: datetime
   updated_at: datetime
+
+
+class AllergyPageResponse(BaseModel):
+  items: list[AllergyResponse]
+  page: int = Field(ge=1)
+  page_size: Literal[5] = 5
+  total_items: int = Field(ge=0)
+  total_pages: int = Field(ge=0)
