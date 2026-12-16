@@ -8,7 +8,7 @@ from app.api.dependencies import CurrentUser, DBSession
 from app.models.allergy import Allergy
 from app.models.health_profile import HealthProfile
 from app.models.medical_condition import MedicalCondition
-from app.schemas.allergy import AllergyCreate, AllergyResponse
+from app.schemas.allergy import AllergyCreate, AllergyPageResponse, AllergyResponse
 from app.schemas.health_profile import HealthProfileCreate, HealthProfileResponse
 from app.schemas.medical_condition import (
   MedicalConditionCreate,
@@ -104,6 +104,39 @@ async def create_medical_condition(
     await db.rollback()
     raise HTTPException(status_code=503, detail="Unable to create medical condition.") from exc
   return response
+
+
+@router.get("/allergies", response_model=AllergyPageResponse)
+async def get_allergies(
+  current_user: CurrentUser, db: DBSession, page: Annotated[int, Query(ge=1)] = 1
+) -> AllergyPageResponse:
+  page_size = 5
+  filters = (
+    Allergy.user_id == current_user.id,
+    Allergy.deleted_at.is_(None),
+  )
+  try:
+    total_items = await db.scalar(select(func.count()).select_from(Allergy).where(*filters)) or 0
+    offset = (page - 1) * page_size
+    items = []
+    if offset < total_items:
+      result = await db.scalars(
+        select(Allergy)
+        .where(*filters)
+        .order_by(Allergy.created_at.desc(), Allergy.id.desc())
+        .offset(offset)
+        .limit(page_size)
+      )
+      items = [AllergyResponse.model_validate(item) for item in result.all()]
+  except SQLAlchemyError as exc:
+    raise HTTPException(status_code=503, detail="Database is unavailable.") from exc
+
+  return AllergyPageResponse(
+    items=items,
+    page=page,
+    total_items=total_items,
+    total_pages=(total_items + page_size - 1) // page_size,
+  )
 
 
 @router.post("/allergies", response_model=AllergyResponse, status_code=status.HTTP_201_CREATED)
