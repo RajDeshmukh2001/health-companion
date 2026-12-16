@@ -8,6 +8,7 @@ from app.api.dependencies import CurrentUser, DBSession
 from app.models.allergy import Allergy
 from app.models.health_profile import HealthProfile
 from app.models.medical_condition import MedicalCondition
+from app.models.medical_history import MedicalHistory
 from app.schemas.allergy import AllergyCreate, AllergyPageResponse, AllergyResponse
 from app.schemas.health_profile import HealthProfileCreate, HealthProfileResponse
 from app.schemas.medical_condition import (
@@ -15,6 +16,7 @@ from app.schemas.medical_condition import (
   MedicalConditionPageResponse,
   MedicalConditionResponse,
 )
+from app.schemas.medical_history import MedicalHistoryCreate, MedicalHistoryResponse
 
 router = APIRouter(prefix="/health-profile", tags=["Health Profile"])
 
@@ -152,4 +154,20 @@ async def create_allergy(
   except SQLAlchemyError as exc:
     await db.rollback()
     raise HTTPException(status_code=503, detail="Unable to create allergy.") from exc
+  return response
+
+
+@router.post("/history", response_model=MedicalHistoryResponse, status_code=status.HTTP_201_CREATED)
+async def create_medical_history_entry(
+  payload: MedicalHistoryCreate, current_user: CurrentUser, db: DBSession
+) -> MedicalHistoryResponse:
+  entry = MedicalHistory(user_id=current_user.id, **payload.model_dump())
+  try:
+    db.add(entry)
+    await db.flush()
+    response = MedicalHistoryResponse.model_validate(entry)
+    await db.commit()
+  except SQLAlchemyError as exc:
+    await db.rollback()
+    raise HTTPException(status_code=503, detail="Unable to create medical history entry.") from exc
   return response
