@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -27,3 +27,11 @@ class MedicalHistoryResponse(MedicalHistoryCreate):
   id: UUID
   created_at: datetime
   updated_at: datetime
+
+
+class MedicalHistoryPageResponse(BaseModel):
+  items: list[MedicalHistoryResponse]
+  page: int = Field(ge=1)
+  page_size: Literal[20] = 20
+  total_items: int = Field(ge=0)
+  total_pages: int = Field(ge=0)
