@@ -23,7 +23,7 @@ export default function MedicalConditions() {
 
   return (
     <section aria-labelledby="medical-conditions-heading">
-      <Card className="gap-4 border-border bg-card py-6 shadow-sm">
+      <Card className="h-full gap-4 border-border bg-card py-6 shadow-sm">
         <CardHeader className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <CardTitle id="medical-conditions-heading" className="sm:text-lg">
