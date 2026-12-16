@@ -16,7 +16,11 @@ from app.schemas.medical_condition import (
   MedicalConditionPageResponse,
   MedicalConditionResponse,
 )
-from app.schemas.medical_history import MedicalHistoryCreate, MedicalHistoryResponse
+from app.schemas.medical_history import (
+  MedicalHistoryCreate,
+  MedicalHistoryPageResponse,
+  MedicalHistoryResponse,
+)
 
 router = APIRouter(prefix="/health-profile", tags=["Health Profile"])
 
@@ -155,6 +159,38 @@ async def create_allergy(
     await db.rollback()
     raise HTTPException(status_code=503, detail="Unable to create allergy.") from exc
   return response
+
+
+@router.get("/history", response_model=MedicalHistoryPageResponse)
+async def get_medical_history(
+  current_user: CurrentUser, db: DBSession, page: Annotated[int, Query(ge=1)] = 1
+) -> MedicalHistoryPageResponse:
+  page_size = 20
+  filters = (MedicalHistory.user_id == current_user.id, MedicalHistory.deleted_at.is_(None))
+  try:
+    total_items = (
+      await db.scalar(select(func.count()).select_from(MedicalHistory).where(*filters)) or 0
+    )
+    offset = (page - 1) * page_size
+    items = []
+    if offset < total_items:
+      result = await db.scalars(
+        select(MedicalHistory)
+        .where(*filters)
+        .order_by(MedicalHistory.event_date.desc().nulls_last(), MedicalHistory.id.desc())
+        .offset(offset)
+        .limit(page_size)
+      )
+      items = [MedicalHistoryResponse.model_validate(item) for item in result.all()]
+  except SQLAlchemyError as exc:
+    raise HTTPException(status_code=503, detail="Database is unavailable.") from exc
+
+  return MedicalHistoryPageResponse(
+    items=items,
+    page=page,
+    total_items=total_items,
+    total_pages=(total_items + page_size - 1) // page_size,
+  )
 
 
 @router.post("/history", response_model=MedicalHistoryResponse, status_code=status.HTTP_201_CREATED)

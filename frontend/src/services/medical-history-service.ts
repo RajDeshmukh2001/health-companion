@@ -1,8 +1,17 @@
 import { api } from "@/lib/api-client";
 import {
   type MedicalHistoryFormValues,
+  medicalHistoryPageSchema,
   medicalHistoryResponseSchema,
 } from "@/schemas/medical-history-schema";
+
+export async function getMedicalHistory(page: number, signal?: AbortSignal) {
+  const { data } = await api.get<unknown>("/health-profile/history", {
+    params: { page },
+    signal,
+  });
+  return medicalHistoryPageSchema.parse(data);
+}
 
 export async function createMedicalHistoryEntry(values: MedicalHistoryFormValues) {
   const { data } = await api.post<unknown>("/health-profile/history", {
