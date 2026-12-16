@@ -1,5 +1,6 @@
 import Allergies from "@/components/health-profile/Allergies";
 import MedicalConditions from "@/components/health-profile/MedicalConditions";
+import MedicalHistory from "@/components/health-profile/MedicalHistory";
 import PersonalHealthInformation from "@/components/health-profile/PersonalHealthInformation";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -16,6 +17,8 @@ export default function HealthProfile() {
         <MedicalConditions />
         <Allergies />
       </div>
+
+      <MedicalHistory key={`history-${user.id}`} />
     </main>
   );
 }
