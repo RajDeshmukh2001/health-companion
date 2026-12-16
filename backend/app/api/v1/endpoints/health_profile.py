@@ -1,4 +1,7 @@
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api.dependencies import CurrentUser, DBSession
@@ -7,9 +10,48 @@ from app.models.health_profile import HealthProfile
 from app.models.medical_condition import MedicalCondition
 from app.schemas.allergy import AllergyCreate, AllergyResponse
 from app.schemas.health_profile import HealthProfileCreate, HealthProfileResponse
-from app.schemas.medical_condition import MedicalConditionCreate, MedicalConditionResponse
+from app.schemas.medical_condition import (
+  MedicalConditionCreate,
+  MedicalConditionPageResponse,
+  MedicalConditionResponse,
+)
 
 router = APIRouter(prefix="/health-profile", tags=["Health Profile"])
+
+
+@router.get("/conditions", response_model=MedicalConditionPageResponse)
+async def get_medical_conditions(
+  current_user: CurrentUser, db: DBSession, page: Annotated[int, Query(ge=1)] = 1
+) -> MedicalConditionPageResponse:
+  page_size = 5
+  filters = (
+    MedicalCondition.user_id == current_user.id,
+    MedicalCondition.deleted_at.is_(None),
+  )
+  try:
+    total_items = (
+      await db.scalar(select(func.count()).select_from(MedicalCondition).where(*filters)) or 0
+    )
+    offset = (page - 1) * page_size
+    items = []
+    if offset < total_items:
+      result = await db.scalars(
+        select(MedicalCondition)
+        .where(*filters)
+        .order_by(MedicalCondition.created_at.desc(), MedicalCondition.id.desc())
+        .offset(offset)
+        .limit(page_size)
+      )
+      items = [MedicalConditionResponse.model_validate(item) for item in result.all()]
+  except SQLAlchemyError as exc:
+    raise HTTPException(status_code=503, detail="Database is unavailable.") from exc
+
+  return MedicalConditionPageResponse(
+    items=items,
+    page=page,
+    total_items=total_items,
+    total_pages=(total_items + page_size - 1) // page_size,
+  )
 
 
 @router.get("", response_model=HealthProfileResponse)

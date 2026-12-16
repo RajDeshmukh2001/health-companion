@@ -25,3 +25,11 @@ export const medicalConditionResponseSchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
   deleted_at: z.iso.datetime({ offset: true }).nullable(),
 });
+
+export const medicalConditionPageSchema = z.object({
+  items: z.array(medicalConditionResponseSchema).max(5),
+  page: z.number().int().min(1),
+  page_size: z.literal(5),
+  total_items: z.number().int().min(0),
+  total_pages: z.number().int().min(0),
+});

@@ -29,3 +29,11 @@ class MedicalConditionResponse(MedicalConditionCreate):
   created_at: datetime
   updated_at: datetime
   deleted_at: datetime | None
+
+
+class MedicalConditionPageResponse(BaseModel):
+  items: list[MedicalConditionResponse]
+  page: int = Field(ge=1)
+  page_size: Literal[5] = 5
+  total_items: int = Field(ge=0)
+  total_pages: int = Field(ge=0)
