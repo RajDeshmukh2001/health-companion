@@ -79,7 +79,9 @@ Supabase owns authentication identities and credentials. The application does no
 
 HEALTH-08 adds `allergies`, linked directly to `profiles.id` rather than `health_profiles`. Its migration follows the existing health-profile migration and does not depend on the unmerged HEALTH-04 condition migration. Named check constraints validate text lengths and enum values, RLS is enabled, and PUBLIC/anon/authenticated grants are revoked. `POST /api/v1/health-profile/allergies` derives ownership from `CurrentUser` and returns only the public allergy fields after committing. Severity is stored as optional user-reported information, not inferred by the application. The frontend uses a create-only dialog with a non-retrying mutation. Allergy retrieval, editing and deletion are deferred.
 
-Planned application data includes medical conditions, medications, medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
+HEALTH-05 adds `GET /api/v1/health-profile/conditions?page=1` with a fixed page size of five. Both count and item queries filter by the verified user UUID and `deleted_at IS NULL`; items are ordered by `created_at DESC, id DESC`. The response includes items and pagination metadata, with empty items for out-of-range pages and zero pages for an empty collection. The frontend caches each user's conditions by page and invalidates that user's pages after creation, returning to page one. The existing equal-height conditions/allergies grid is preserved. Condition editing and deletion remain deferred.
+
+Planned application data includes medications, medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
 
 ## Authentication Architecture
 
