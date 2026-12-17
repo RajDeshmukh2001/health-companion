@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { personalHealthFields } from "@/constants/health-profile";
+import { toast } from "@/lib/toast";
 import {
   healthProfileFormSchema,
   type HealthProfileFormValues,
@@ -22,15 +23,20 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
   const locked = useRef(false);
   const queryClient = useQueryClient();
   const queryKey = ["health-profile", userId];
+
   const profile = useQuery({
     queryKey,
     queryFn: ({ signal }) => getHealthProfile(signal),
   });
+
   const mutation = useMutation({
     mutationFn: createHealthProfile,
     retry: false,
     gcTime: 0,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey, exact: true }),
+    onSuccess: () => {
+      toast.add({ type: "success", title: "Health profile created successfully." });
+      return queryClient.invalidateQueries({ queryKey, exact: true });
+    },
   });
 
   const form = useForm<HealthProfileFormValues>({
@@ -68,6 +74,13 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
     try {
       await mutation.mutateAsync(values);
     } catch (error) {
+      toast.add({
+        type: axios.isAxiosError(error) && error.response?.status === 409 ? "warning" : "error",
+        title:
+          axios.isAxiosError(error) && error.response?.status === 409
+            ? "A health profile already exists."
+            : "Unable to save your profile. Please try again.",
+      });
       if (!axios.isAxiosError(error) || error.response?.status !== 409) locked.current = false;
     }
   }
@@ -122,24 +135,6 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
         </Alert>
       )}
 
-      {mutation.isSuccess && (
-        <Alert role="status">
-          <AlertDescription>Health profile created successfully.</AlertDescription>
-        </Alert>
-      )}
-
-      {mutation.isError && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {conflict
-              ? "A health profile already exists."
-              : axios.isAxiosError(mutation.error) && mutation.error.response?.status === 422
-                ? "Some values were not accepted. Check your entries and try again."
-                : "Unable to save your profile. Please try again."}
-          </AlertDescription>
-        </Alert>
-      )}
-
       <Card className="gap-6 border-border bg-card py-6 shadow-sm">
         <CardHeader className="mx-4 border-b border-border px-0 pb-4">
           <CardTitle className="sm:text-lg">Personal health information</CardTitle>
@@ -163,7 +158,7 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
                   {"options" in field ? (
                     <select
                       {...props}
-                      className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                      className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                     >
                       <option value="">Not provided</option>
                       {field.options.map((option) => (

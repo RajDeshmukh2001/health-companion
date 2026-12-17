@@ -4,11 +4,11 @@ import { LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { medicalHistoryEventTypes } from "@/constants/medical-history";
+import { toast } from "@/lib/toast";
 import { today } from "@/schemas/health-profile-schema";
 import {
   medicalHistoryFormSchema,
@@ -18,10 +18,9 @@ import {
 type Props = {
   onSubmit: (values: MedicalHistoryFormValues) => Promise<unknown>;
   isPending: boolean;
-  error: unknown;
 };
 
-export default function MedicalHistoryForm({ onSubmit, isPending, error }: Props) {
+export default function MedicalHistoryForm({ onSubmit, isPending }: Props) {
   const locked = useRef(false);
   const form = useForm<MedicalHistoryFormValues>({
     resolver: zodResolver(medicalHistoryFormSchema),
@@ -38,7 +37,14 @@ export default function MedicalHistoryForm({ onSubmit, isPending, error }: Props
     try {
       await onSubmit(values);
       form.reset();
-    } catch {
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title:
+          axios.isAxiosError(error) && error.response?.status === 422
+            ? "Some values were not accepted. Check your entries and try again."
+            : "Unable to add the medical history entry. Please try again.",
+      });
       // Keep the entered values available while showing the mutation error.
       locked.current = false;
     }
@@ -52,16 +58,6 @@ export default function MedicalHistoryForm({ onSubmit, isPending, error }: Props
       noValidate
       className="min-w-0 space-y-5"
     >
-      {!!error && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {axios.isAxiosError(error) && error.response?.status === 422
-              ? "Some values were not accepted. Check your entries and try again."
-              : "Unable to add the medical history entry. Please try again."}
-          </AlertDescription>
-        </Alert>
-      )}
-
       <fieldset disabled={disabled} className="min-w-0">
         <legend className="sr-only">Medical history details</legend>
         <FieldGroup>
@@ -72,7 +68,7 @@ export default function MedicalHistoryForm({ onSubmit, isPending, error }: Props
               id="history-title"
               required
               maxLength={150}
-              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
               aria-invalid={!!errors.title}
               aria-describedby={errors.title ? "history-title-error" : undefined}
             />
@@ -88,7 +84,7 @@ export default function MedicalHistoryForm({ onSubmit, isPending, error }: Props
               defaultValue=""
               aria-invalid={!!errors.event_type}
               aria-describedby={errors.event_type ? "history-type-error" : undefined}
-              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
             >
               <option value="" disabled>
                 Select an event type
@@ -110,7 +106,7 @@ export default function MedicalHistoryForm({ onSubmit, isPending, error }: Props
                 id="history-custom-type"
                 required
                 maxLength={100}
-                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                 aria-invalid={!!errors.customEventType}
                 aria-describedby={errors.customEventType ? "history-custom-error" : undefined}
               />
@@ -125,7 +121,7 @@ export default function MedicalHistoryForm({ onSubmit, isPending, error }: Props
               id="history-date"
               type="date"
               max={today()}
-              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
               aria-invalid={!!errors.event_date}
               aria-describedby={errors.event_date ? "history-date-error" : undefined}
             />

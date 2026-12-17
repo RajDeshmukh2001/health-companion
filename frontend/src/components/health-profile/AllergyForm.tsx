@@ -4,21 +4,20 @@ import { LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 import { useForm } from "react-hook-form";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { selectionFields, textFields } from "@/constants/allergy";
+import { toast } from "@/lib/toast";
 import { allergyFormSchema, type AllergyFormValues } from "@/schemas/allergy-schema";
 
 type Props = {
   onSubmit: (values: AllergyFormValues) => Promise<unknown>;
   isPending: boolean;
-  error: unknown;
   onSuccess: () => void;
 };
 
-export default function AllergyForm({ onSubmit, isPending, error, onSuccess }: Props) {
+export default function AllergyForm({ onSubmit, isPending, onSuccess }: Props) {
   const locked = useRef(false);
   const form = useForm<AllergyFormValues>({
     resolver: zodResolver(allergyFormSchema),
@@ -40,8 +39,15 @@ export default function AllergyForm({ onSubmit, isPending, error, onSuccess }: P
       await onSubmit(values);
       form.reset();
       onSuccess();
-    } catch {
-      // Render the mutation error below and preserve values for retry.
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title:
+          axios.isAxiosError(error) && error.response?.status === 422
+            ? "Some values were not accepted. Check your entries and try again."
+            : "Unable to add the allergy. Please try again.",
+      });
+      // Preserve values for retry after notifying the user.
       locked.current = false;
     }
   }
@@ -54,16 +60,6 @@ export default function AllergyForm({ onSubmit, isPending, error, onSuccess }: P
       noValidate
       className="min-w-0 space-y-5"
     >
-      {!!error && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {axios.isAxiosError(error) && error.response?.status === 422
-              ? "Some values were not accepted. Check your entries and try again."
-              : "Unable to add the allergy. Please try again."}
-          </AlertDescription>
-        </Alert>
-      )}
-
       <fieldset disabled={disabled} className="min-w-0">
         <legend className="sr-only">Allergy details</legend>
         <FieldGroup>
@@ -76,7 +72,7 @@ export default function AllergyForm({ onSubmit, isPending, error, onSuccess }: P
               required
               aria-invalid={!!errors.allergen_name}
               aria-describedby={errors.allergen_name ? "allergen-name-error" : undefined}
-              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
             />
             <FieldError id="allergen-name-error" errors={[errors.allergen_name]} />
           </Field>
@@ -90,7 +86,7 @@ export default function AllergyForm({ onSubmit, isPending, error, onSuccess }: P
                 required={name === "allergy_type"}
                 aria-invalid={!!errors[name]}
                 aria-describedby={errors[name] ? `allergy-${name}-error` : undefined}
-                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
               >
                 {name === "severity" && <option value="">Not provided</option>}
                 {options.map((option) => (

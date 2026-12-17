@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/lib/toast";
 import { createMedicalHistoryEntry, getMedicalHistory } from "@/services/medical-history-service";
 import { formatDate } from "@/utils/format-date";
 
@@ -36,6 +37,7 @@ export default function MedicalHistory() {
     retry: false,
     gcTime: 0,
     onSuccess: () => {
+      toast.add({ type: "success", title: "Medical history entry added successfully." });
       setOpen(false);
       setPage(1);
       void queryClient.invalidateQueries({
@@ -80,21 +82,11 @@ export default function MedicalHistory() {
                 <DialogTitle>Add medical history entry</DialogTitle>
                 <DialogDescription>Record a past health event or procedure.</DialogDescription>
               </DialogHeader>
-              <MedicalHistoryForm
-                onSubmit={mutation.mutateAsync}
-                isPending={mutation.isPending}
-                error={mutation.error}
-              />
+              <MedicalHistoryForm onSubmit={mutation.mutateAsync} isPending={mutation.isPending} />
             </DialogContent>
           </Dialog>
         </CardHeader>
         <CardContent className="space-y-4" aria-busy={history.isFetching}>
-          {mutation.isSuccess && (
-            <Alert role="status">
-              <AlertDescription>Medical history entry added successfully.</AlertDescription>
-            </Alert>
-          )}
-
           {history.isPending && (
             <p role="status" className="text-sm text-muted-foreground">
               Loading medical history entries...
