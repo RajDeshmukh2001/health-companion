@@ -16,6 +16,8 @@ import { NavLink, Outlet } from "react-router";
 import Logo from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 
+import Logout from "./Logout";
+
 const plannedNavigation = [
   { label: "Medical Records", icon: FileText },
   { label: "AI Health Assistant", icon: Sparkles },
@@ -151,6 +153,7 @@ const AppLayout = ({ title }: { title: string }) => {
           </Dialog.Root>
 
           <span className="text-title-lg font-semibold">{title}</span>
+          <Logout />
         </header>
         <Outlet />
       </div>
