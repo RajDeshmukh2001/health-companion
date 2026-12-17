@@ -1,21 +1,19 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 
 import Logo from "@/components/Logo";
 import PasswordInput from "@/components/PasswordInput.tsx";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/lib/toast";
 import { type RegisterFormValues, registerSchema } from "@/schemas/auth-schema";
 import { register } from "@/services/auth-service";
 
 const Register = () => {
   const navigate = useNavigate();
-  const [error, setError] = useState("");
 
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -30,8 +28,6 @@ const Register = () => {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(values: RegisterFormValues) {
-    setError("");
-
     try {
       const data = await register({
         fullName: values.fullName,
@@ -40,15 +36,17 @@ const Register = () => {
       });
 
       if (!data.session) {
-        setError("No session was created. Email confirmation may be required.");
+        toast.add({
+          type: "info",
+          title: "Check your email to confirm your account before logging in.",
+        });
         return;
       }
 
+      toast.add({ type: "success", title: "Account created successfully." });
       navigate("/dashboard", { replace: true });
-    } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "An unexpected error occurred. Please try again.",
-      );
+    } catch {
+      toast.add({ type: "error", title: "Unable to create your account. Please try again." });
     }
   }
 
@@ -66,12 +64,6 @@ const Register = () => {
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup>
-              {error && (
-                <Alert variant="destructive">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-
               <Controller
                 name="fullName"
                 control={form.control}
@@ -83,11 +75,12 @@ const Register = () => {
                       {...field}
                       id="full-name"
                       autoComplete="name"
-                      placeholder="Enter your full name"
+                      placeholder="Rohan Sharma"
                       aria-invalid={fieldState.invalid}
                       aria-describedby={fieldState.invalid ? "full-name-error" : undefined}
                       disabled={isSubmitting}
                       required
+                      className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                     />
 
                     {fieldState.invalid && (
@@ -111,11 +104,12 @@ const Register = () => {
                       id="email"
                       type="email"
                       autoComplete="email"
-                      placeholder="you@example.com"
+                      placeholder="rohan.sharma@example.com"
                       aria-invalid={fieldState.invalid}
                       aria-describedby={fieldState.invalid ? "email-error" : undefined}
                       disabled={isSubmitting}
                       required
+                      className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                     />
 
                     {fieldState.invalid && (
@@ -138,6 +132,7 @@ const Register = () => {
                       {...field}
                       id="password"
                       autoComplete="new-password"
+                      placeholder="Minimum 6 characters"
                       aria-invalid={fieldState.invalid}
                       aria-describedby={
                         fieldState.invalid
@@ -146,6 +141,7 @@ const Register = () => {
                       }
                       disabled={isSubmitting}
                       required
+                      className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                     />
 
                     {fieldState.invalid && (
@@ -168,10 +164,12 @@ const Register = () => {
                       {...field}
                       id="confirm-password"
                       autoComplete="new-password"
+                      placeholder="Re-enter your password"
                       aria-invalid={fieldState.invalid}
                       aria-describedby={fieldState.invalid ? "confirm-password-error" : undefined}
                       disabled={isSubmitting}
                       required
+                      className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                     />
 
                     {fieldState.invalid && (
@@ -183,7 +181,7 @@ const Register = () => {
                 )}
               />
 
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
+              <Button type="submit" className="h-9 w-full" disabled={isSubmitting}>
                 {isSubmitting ? "Creating account..." : "Create account"}
               </Button>
 
