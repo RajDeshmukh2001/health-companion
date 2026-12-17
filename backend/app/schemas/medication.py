@@ -25,3 +25,11 @@ class MedicationResponse(MedicationCreate):
   status: Literal["active", "paused"]
   created_at: datetime
   updated_at: datetime
+
+
+class MedicationPageResponse(BaseModel):
+  items: list[MedicationResponse]
+  page: int = Field(ge=1)
+  page_size: Literal[10] = 10
+  total_items: int = Field(ge=0)
+  total_pages: int = Field(ge=0)
