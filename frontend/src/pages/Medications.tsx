@@ -1,11 +1,12 @@
-import { useMutation } from "@tanstack/react-query";
-import { Pill, Plus } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 
 import MedicationForm from "@/components/medications/MedicationForm";
+import MedicationTable from "@/components/medications/MedicationTable";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -14,21 +15,32 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { useAuth } from "@/hooks/useAuth";
-import { createMedication } from "@/services/medication-service";
+import { createMedication, getMedications } from "@/services/medication-service";
 
 export default function Medications() {
   const { user } = useAuth();
-  return user ? <MedicationPage key={user.id} /> : null;
+  return user ? <MedicationPage key={user.id} userId={user.id} /> : null;
 }
 
-function MedicationPage() {
+function MedicationPage({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const medications = useQuery({
+    queryKey: ["medications", userId, page],
+    queryFn: ({ signal }) => getMedications(page, signal),
+  });
   const [open, setOpen] = useState(false);
   const mutation = useMutation({
     mutationFn: createMedication,
     retry: false,
     gcTime: 0,
-    onSuccess: () => setOpen(false),
+    onSuccess: () => {
+      setOpen(false);
+      setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["medications", userId] });
+    },
   });
 
   return (
@@ -77,15 +89,64 @@ function MedicationPage() {
           <AlertDescription>Medication added successfully.</AlertDescription>
         </Alert>
       )}
-      <Card className="w-full border-border bg-card shadow-sm">
-        <CardContent className="flex min-h-40 flex-col items-center justify-center gap-3 py-6 text-center">
-          <Pill className="size-6 text-primary" aria-hidden="true" />
-          <h2 className="text-title-md">Medication list</h2>
-          <p className="text-body-md text-muted-foreground">
-            Saved medications aren’t available to view yet.
-          </p>
-        </CardContent>
-      </Card>
+      {medications.isPending && <p role="status">Loading medications...</p>}
+      {medications.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            Unable to load medications.{" "}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={medications.isFetching}
+              onClick={() => void medications.refetch()}
+            >
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {medications.isSuccess &&
+        (medications.data.items.length === 0 ? (
+          <p role="status">No medications to display.</p>
+        ) : (
+          <Card className="w-full min-w-0 gap-0 border-border bg-card py-0 shadow-sm">
+            <MedicationTable key={page} items={medications.data.items} />
+          </Card>
+        ))}
+      {medications.data && medications.data.total_pages > 1 && (
+        <Pagination aria-label="Medications pagination" className="justify-end">
+          <PaginationContent>
+            <PaginationItem>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Previous medications page"
+                disabled={page <= 1 || medications.isFetching || mutation.isPending}
+                onClick={() => setPage((current) => current - 1)}
+              >
+                <ChevronLeft aria-hidden="true" />
+              </Button>
+            </PaginationItem>
+            <PaginationItem>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Next medications page"
+                disabled={
+                  page >= medications.data.total_pages ||
+                  medications.isFetching ||
+                  mutation.isPending
+                }
+                onClick={() => setPage((current) => current + 1)}
+              >
+                <ChevronRight aria-hidden="true" />
+              </Button>
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      )}
     </main>
   );
 }
