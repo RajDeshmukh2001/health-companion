@@ -41,6 +41,7 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
@@ -55,6 +56,13 @@ function DialogContent({
           className,
         )}
         {...props}
+        onInteractOutside={(event) => {
+          onInteractOutside?.(event);
+          const target = event.detail.originalEvent.target;
+          if (target instanceof Element && target.closest("[data-toast-interactive]")) {
+            event.preventDefault();
+          }
+        }}
       >
         {children}
         {showCloseButton && (
