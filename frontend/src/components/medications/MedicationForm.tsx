@@ -68,7 +68,7 @@ export default function MedicationForm({ onSubmit, isPending, error }: Props) {
               id="medication-name"
               required
               maxLength={150}
-              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
               aria-invalid={!!errors.name}
               aria-describedby={errors.name ? "medication-name-error" : undefined}
               placeholder="e.g., Cetirizine"
@@ -83,7 +83,7 @@ export default function MedicationForm({ onSubmit, isPending, error }: Props) {
               id="medication-purpose"
               required
               maxLength={100}
-              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
               aria-invalid={!!errors.purpose}
               aria-describedby={errors.purpose ? "medication-purpose-error" : undefined}
               placeholder="e.g., Allergic rhinitis"
@@ -99,7 +99,7 @@ export default function MedicationForm({ onSubmit, isPending, error }: Props) {
                 id="medication-dosage"
                 required
                 maxLength={100}
-                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                 aria-invalid={!!errors.dosage}
                 aria-describedby={errors.dosage ? "medication-dosage-error" : undefined}
                 placeholder="e.g., 500 mg"
@@ -139,7 +139,7 @@ export default function MedicationForm({ onSubmit, isPending, error }: Props) {
                 id="medication-customFrequency"
                 required
                 maxLength={100}
-                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                 aria-invalid={!!errors.customFrequency}
                 aria-describedby={
                   errors.customFrequency ? "medication-customFrequency-error" : undefined
@@ -156,7 +156,7 @@ export default function MedicationForm({ onSubmit, isPending, error }: Props) {
               {...form.register("prescriber")}
               id="medication-prescriber"
               maxLength={150}
-              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
               aria-invalid={!!errors.prescriber}
               aria-describedby={errors.prescriber ? "medication-prescriber-error" : undefined}
               placeholder="e.g., Dr. MS Dhoni"
@@ -171,7 +171,7 @@ export default function MedicationForm({ onSubmit, isPending, error }: Props) {
               {...form.register("notes")}
               id="medication-notes"
               maxLength={1000}
-              className="min-w-0 rounded-md border border-input bg-card px-3 py-2 text-sm placeholder:text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="min-w-0 rounded-md border border-input bg-card px-3 py-2 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               aria-invalid={!!errors.notes}
               aria-describedby={errors.notes ? "medication-notes-error" : undefined}
               placeholder="Take with evening meal..."

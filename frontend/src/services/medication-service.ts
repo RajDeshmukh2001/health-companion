@@ -1,5 +1,14 @@
 import { api } from "@/lib/api-client";
-import { type MedicationFormValues, medicationResponseSchema } from "@/schemas/medication-schema";
+import {
+  type MedicationFormValues,
+  medicationPageSchema,
+  medicationResponseSchema,
+} from "@/schemas/medication-schema";
+
+export async function getMedications(page: number, signal?: AbortSignal) {
+  const { data } = await api.get<unknown>("/medications", { params: { page }, signal });
+  return medicationPageSchema.parse(data);
+}
 
 export async function createMedication(values: MedicationFormValues) {
   const { data } = await api.post<unknown>("/medications", {

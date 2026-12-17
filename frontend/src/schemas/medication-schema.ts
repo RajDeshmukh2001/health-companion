@@ -26,7 +26,7 @@ export type MedicationFormValues = z.infer<typeof medicationFormSchema>;
 export const medicationResponseSchema = z.object({
   id: z.uuid(),
   name: z.string().min(2).max(150),
-  purpose: z.string().min(2).max(100),
+  purpose: z.string().min(2).max(100).nullable(),
   dosage: z.string().min(1).max(100),
   frequency: z.string().min(2).max(100),
   prescriber: z.string().max(150).nullable(),
@@ -34,4 +34,14 @@ export const medicationResponseSchema = z.object({
   status: z.enum(["active", "paused"]),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
+});
+
+export type Medication = z.infer<typeof medicationResponseSchema>;
+
+export const medicationPageSchema = z.object({
+  items: z.array(medicationResponseSchema).max(10),
+  page: z.number().int().min(1),
+  page_size: z.literal(10),
+  total_items: z.number().int().min(0),
+  total_pages: z.number().int().min(0),
 });

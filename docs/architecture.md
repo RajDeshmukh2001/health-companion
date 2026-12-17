@@ -89,6 +89,8 @@ HEALTH-05 adds `GET /api/v1/health-profile/conditions?page=1` with a fixed page 
 
 MED-01: `POST /api/v1/medications` creates an active medication for the verified account, independently of a personal health profile. Frequency is free text. The API accepts a null purpose and stores “Not specified” in the non-null column. RLS and client-role restrictions follow the health tables. Medication retrieval and changes are deferred.
 
+MED-02: `GET /api/v1/medications?page=1` returns only the verified user's non-deleted medications in fixed pages of ten, ordered by `created_at DESC, id DESC`. The frontend caches pages by user, refreshes page one after creation, and displays a horizontally scrollable five-column table with keyboard-accessible read-only details. Medication changes remain deferred.
+
 Planned application data includes medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
 
 ## Authentication Architecture

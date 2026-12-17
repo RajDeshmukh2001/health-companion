@@ -18,13 +18,7 @@ import {
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { useAuth } from "@/hooks/useAuth";
 import { createMedicalHistoryEntry, getMedicalHistory } from "@/services/medical-history-service";
-
-const eventDateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "2-digit",
-  year: "numeric",
-  timeZone: "UTC",
-});
+import { formatDate } from "@/utils/format-date";
 
 export default function MedicalHistory() {
   const { user } = useAuth();
@@ -155,7 +149,7 @@ export default function MedicalHistory() {
                   <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                     {entry.event_date ? (
                       <time dateTime={entry.event_date}>
-                        {eventDateFormat.format(new Date(entry.event_date))}
+                        {formatDate.format(new Date(entry.event_date))}
                       </time>
                     ) : (
                       "Date not specified"

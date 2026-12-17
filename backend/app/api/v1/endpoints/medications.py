@@ -1,11 +1,43 @@
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.dependencies import CurrentUser, DBSession
 from app.models.medication import Medication
-from app.schemas.medication import MedicationCreate, MedicationResponse
+from app.schemas.medication import MedicationCreate, MedicationPageResponse, MedicationResponse
 
 router = APIRouter(prefix="/medications", tags=["Medications"])
+
+
+@router.get("", response_model=MedicationPageResponse)
+async def get_medications(
+  current_user: CurrentUser, db: DBSession, page: Annotated[int, Query(ge=1)] = 1
+) -> MedicationPageResponse:
+  page_size = 10
+  filters = (Medication.user_id == current_user.id, Medication.deleted_at.is_(None))
+  try:
+    total_items = await db.scalar(select(func.count()).select_from(Medication).where(*filters)) or 0
+    offset = (page - 1) * page_size
+    items = []
+    if offset < total_items:
+      result = await db.scalars(
+        select(Medication)
+        .where(*filters)
+        .order_by(Medication.created_at.desc(), Medication.id.desc())
+        .offset(offset)
+        .limit(page_size)
+      )
+      items = [MedicationResponse.model_validate(item) for item in result.all()]
+  except SQLAlchemyError as exc:
+    raise HTTPException(status_code=503, detail="Database is unavailable.") from exc
+  return MedicationPageResponse(
+    items=items,
+    page=page,
+    total_items=total_items,
+    total_pages=(total_items + page_size - 1) // page_size,
+  )
 
 
 @router.post("", response_model=MedicationResponse, status_code=status.HTTP_201_CREATED)
