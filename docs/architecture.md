@@ -87,7 +87,9 @@ HEALTH-09 adds `GET /api/v1/health-profile/allergies?page=1`, following HEALTH-0
 
 HEALTH-05 adds `GET /api/v1/health-profile/conditions?page=1` with a fixed page size of five. Both count and item queries filter by the verified user UUID and `deleted_at IS NULL`; items are ordered by `created_at DESC, id DESC`. The response includes items and pagination metadata, with empty items for out-of-range pages and zero pages for an empty collection. The frontend caches each user's conditions by page and invalidates that user's pages after creation, returning to page one. The existing equal-height conditions/allergies grid is preserved. Condition editing and deletion remain deferred.
 
-Planned application data includes medications, medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
+MED-01: `POST /api/v1/medications` creates an active medication for the verified account, independently of a personal health profile. Frequency is free text. The API accepts a null purpose and stores “Not specified” in the non-null column. RLS and client-role restrictions follow the health tables. Medication retrieval and changes are deferred.
+
+Planned application data includes medical record metadata, conversations, messages and document embeddings. Vector similarity search in application code remains planned.
 
 ## Authentication Architecture
 

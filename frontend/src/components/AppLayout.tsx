@@ -17,7 +17,6 @@ import Logo from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 
 const plannedNavigation = [
-  { label: "Medications", icon: Pill },
   { label: "Medical Records", icon: FileText },
   { label: "AI Health Assistant", icon: Sparkles },
   { label: "Interaction Checker", icon: ShieldAlert },
@@ -59,6 +58,21 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         >
           <UserRoundCheck className="size-4 shrink-0" aria-hidden="true" />
           Health Profile
+        </NavLink>
+
+        <NavLink
+          to="/medications"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded px-3 py-2 text-label-lg transition-colors ${
+              isActive
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "text-muted-foreground hover:bg-surface-low hover:text-foreground"
+            }`
+          }
+        >
+          <Pill className="size-4 shrink-0" aria-hidden="true" />
+          Medications
         </NavLink>
 
         {plannedNavigation.map(({ label, icon: Icon }) => (
