@@ -27,6 +27,7 @@ The project is under active development.
 - TypeScript
 - Tailwind CSS
 - shadcn/ui
+- Base UI Toast for global notifications (existing components remain Radix-based).
 - React Router
 
 ### Backend
