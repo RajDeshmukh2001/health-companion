@@ -38,6 +38,8 @@ export const medicationResponseSchema = z.object({
 
 export type Medication = z.infer<typeof medicationResponseSchema>;
 
+export const medicationStatusSchema = z.object({ status: z.enum(["active", "paused"]) }).strict();
+
 export const medicationPageSchema = z.object({
   items: z.array(medicationResponseSchema).max(10),
   page: z.number().int().min(1),

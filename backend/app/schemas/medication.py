@@ -27,6 +27,12 @@ class MedicationResponse(MedicationCreate):
   updated_at: datetime
 
 
+class MedicationStatusUpdate(BaseModel):
+  model_config = ConfigDict(extra="forbid")
+
+  status: Literal["active", "paused"]
+
+
 class MedicationPageResponse(BaseModel):
   items: list[MedicationResponse]
   page: int = Field(ge=1)

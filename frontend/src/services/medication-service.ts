@@ -1,4 +1,13 @@
 import { api } from "@/lib/api-client";
+import { medicationStatusSchema } from "@/schemas/medication-schema";
+
+export async function updateMedicationStatus(id: string, status: "active" | "paused") {
+  const { data } = await api.patch<unknown>(
+    `/medications/${id}/status`,
+    medicationStatusSchema.parse({ status }),
+  );
+  return medicationResponseSchema.parse(data);
+}
 import {
   type MedicationFormValues,
   medicationPageSchema,

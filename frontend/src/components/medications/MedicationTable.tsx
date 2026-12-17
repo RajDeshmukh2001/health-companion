@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import MedicationStatus from "@/components/medications/MedicationStatus";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -37,6 +38,7 @@ export default function MedicationTable({ items }: { items: Medication[] }) {
               className="cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               onClick={() => setSelected(item)}
               onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
                   setSelected(item);
@@ -55,16 +57,7 @@ export default function MedicationTable({ items }: { items: Medication[] }) {
               <TableCell className="wrap-anywhere">{item.prescriber ?? "—"}</TableCell>
 
               <TableCell>
-                <Badge
-                  variant="secondary"
-                  className={
-                    item.status === "active"
-                      ? "bg-success-muted text-success-muted-foreground"
-                      : "bg-muted text-muted-foreground"
-                  }
-                >
-                  {item.status === "active" ? "Active" : "Paused"}
-                </Badge>
+                <MedicationStatus medication={item} />
               </TableCell>
             </TableRow>
           ))}
