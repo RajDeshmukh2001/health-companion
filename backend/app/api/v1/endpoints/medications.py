@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select
@@ -6,9 +7,44 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.dependencies import CurrentUser, DBSession
 from app.models.medication import Medication
-from app.schemas.medication import MedicationCreate, MedicationPageResponse, MedicationResponse
+from app.schemas.medication import (
+  MedicationCreate,
+  MedicationPageResponse,
+  MedicationResponse,
+  MedicationStatusUpdate,
+)
 
 router = APIRouter(prefix="/medications", tags=["Medications"])
+
+
+@router.patch("/{id}/status", response_model=MedicationResponse)
+async def update_medication_status(
+  id: UUID, payload: MedicationStatusUpdate, current_user: CurrentUser, db: DBSession
+) -> MedicationResponse:
+  try:
+    medication = await db.scalar(
+      select(Medication)
+      .where(
+        Medication.id == id,
+        Medication.user_id == current_user.id,
+        Medication.deleted_at.is_(None),
+      )
+      .with_for_update()
+    )
+    if medication is None:
+      raise HTTPException(status_code=404, detail="Medication not found.")
+    if medication.status == payload.status:
+      return MedicationResponse.model_validate(medication)
+    medication.status = payload.status
+    medication.updated_at = func.now()
+    await db.flush()
+    await db.refresh(medication)
+    response = MedicationResponse.model_validate(medication)
+    await db.commit()
+  except SQLAlchemyError as exc:
+    await db.rollback()
+    raise HTTPException(status_code=503, detail="Unable to update medication status.") from exc
+  return response
 
 
 @router.get("", response_model=MedicationPageResponse)
