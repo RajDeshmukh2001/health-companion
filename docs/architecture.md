@@ -8,6 +8,8 @@ Microservices are not required for the initial MVP.
 
 ## Frontend
 
+UI-02 mounts one global Base UI Toast renderer at the application root, using shadcn's Base UI Toast component alongside the existing Radix components. Transient feedback calls the supported global manager's `toast.add()` API directly; inline validation, persistent query failures with retry controls, and medical safety warnings remain in place. Semantic colors apply only to status icons.
+
 ### Technology Stack
 
 - React

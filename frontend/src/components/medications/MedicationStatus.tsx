@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/lib/toast";
 import { type Medication, medicationResponseSchema } from "@/schemas/medication-schema";
 import { updateMedicationStatus } from "@/services/medication-service";
 
@@ -23,6 +24,7 @@ export default function MedicationStatus({ medication }: { medication: Medicatio
   const mutation = useMutation({
     mutationFn: (status: "active" | "paused") => updateMedicationStatus(medication.id, status),
     onSuccess: (updated) => {
+      toast.add({ type: "success", title: "Recorded medication status updated." });
       client.setQueriesData<{ items: Medication[] }>(
         { queryKey: ["medications", user?.id] },
         (old) =>
@@ -32,6 +34,8 @@ export default function MedicationStatus({ medication }: { medication: Medicatio
       );
       void client.invalidateQueries({ queryKey: ["medications", user?.id] });
     },
+    onError: () =>
+      toast.add({ type: "error", title: "Unable to update medication status. Please try again." }),
     onSettled: () => {
       locked.current = false;
     },
@@ -98,18 +102,6 @@ export default function MedicationStatus({ medication }: { medication: Medicatio
           </DropdownMenuContent>
         </DropdownMenuPortal>
       </DropdownMenu>
-
-      {mutation.isSuccess && (
-        <span role="status" className="block text-xs text-muted-foreground">
-          Recorded status updated.
-        </span>
-      )}
-
-      {mutation.isError && (
-        <span role="alert" className="block text-xs text-destructive">
-          Unable to update status.
-        </span>
-      )}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/lib/toast";
 import { createMedication, getMedications } from "@/services/medication-service";
 
 export default function Medications() {
@@ -37,6 +38,7 @@ function MedicationPage({ userId }: { userId: string }) {
     retry: false,
     gcTime: 0,
     onSuccess: () => {
+      toast.add({ type: "success", title: "Medication added successfully." });
       setOpen(false);
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["medications", userId] });
@@ -76,19 +78,11 @@ function MedicationPage({ userId }: { userId: string }) {
                 Enter the medication details as directed on your prescription or label.
               </DialogDescription>
             </DialogHeader>
-            <MedicationForm
-              onSubmit={mutation.mutateAsync}
-              isPending={mutation.isPending}
-              error={mutation.error}
-            />
+            <MedicationForm onSubmit={mutation.mutateAsync} isPending={mutation.isPending} />
           </DialogContent>
         </Dialog>
       </div>
-      {mutation.isSuccess && (
-        <Alert role="status">
-          <AlertDescription>Medication added successfully.</AlertDescription>
-        </Alert>
-      )}
+
       {medications.isPending && <p role="status">Loading medications...</p>}
       {medications.isError && (
         <Alert variant="destructive">

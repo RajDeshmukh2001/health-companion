@@ -4,20 +4,19 @@ import { LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { medicationFrequencies } from "@/constants/medication";
+import { toast } from "@/lib/toast";
 import { medicationFormSchema, type MedicationFormValues } from "@/schemas/medication-schema";
 
 type Props = {
   onSubmit: (values: MedicationFormValues) => Promise<unknown>;
   isPending: boolean;
-  error: unknown;
 };
 
-export default function MedicationForm({ onSubmit, isPending, error }: Props) {
+export default function MedicationForm({ onSubmit, isPending }: Props) {
   const locked = useRef(false);
   const form = useForm<MedicationFormValues>({
     resolver: zodResolver(medicationFormSchema),
@@ -34,8 +33,15 @@ export default function MedicationForm({ onSubmit, isPending, error }: Props) {
     try {
       await onSubmit(values);
       form.reset();
-    } catch {
-      // The mutation displays the error; keep the form values for retry.
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title:
+          axios.isAxiosError(error) && error.response?.status === 422
+            ? "Some values were not accepted. Check your entries and try again."
+            : "Unable to add the medication. Please try again.",
+      });
+      // Preserve values for retry after notifying the user.
       locked.current = false;
     }
   }
@@ -48,16 +54,6 @@ export default function MedicationForm({ onSubmit, isPending, error }: Props) {
       noValidate
       className="min-w-0 space-y-5"
     >
-      {!!error && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {axios.isAxiosError(error) && error.response?.status === 422
-              ? "Some values were not accepted. Check your entries and try again."
-              : "Unable to add the medication. Please try again."}
-          </AlertDescription>
-        </Alert>
-      )}
-
       <fieldset disabled={disabled} className="min-w-0">
         <legend className="sr-only">Medication details</legend>
         <FieldGroup>
@@ -116,7 +112,7 @@ export default function MedicationForm({ onSubmit, isPending, error }: Props) {
                 defaultValue=""
                 aria-invalid={!!errors.frequency}
                 aria-describedby={errors.frequency ? "frequency-error" : undefined}
-                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
               >
                 <option value="" disabled>
                   Select frequency

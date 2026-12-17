@@ -18,6 +18,7 @@ import {
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { medicalConditionStatusClasses } from "@/constants/medical-condition";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/lib/toast";
 import { createMedicalCondition, getMedicalConditions } from "@/services/medical-condition-service";
 
 export default function MedicalConditions() {
@@ -25,7 +26,6 @@ export default function MedicalConditions() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const conditions = useQuery({
     queryKey: ["medical-conditions", user?.id, page],
@@ -38,6 +38,7 @@ export default function MedicalConditions() {
     retry: false,
     gcTime: 0,
     onSuccess: () => {
+      toast.add({ type: "success", title: "Medical condition added successfully." });
       setPage(1);
       return queryClient.invalidateQueries({ queryKey: ["medical-conditions", user?.id] });
     },
@@ -60,7 +61,6 @@ export default function MedicalConditions() {
               if (mutation.isPending) return;
               if (nextOpen) {
                 mutation.reset();
-                setSaved(false);
               }
               setOpen(nextOpen);
             }}
@@ -92,10 +92,8 @@ export default function MedicalConditions() {
               <MedicalConditionForm
                 onSubmit={mutation.mutateAsync}
                 isPending={mutation.isPending}
-                error={mutation.error}
                 onSuccess={() => {
                   setOpen(false);
-                  setSaved(true);
                 }}
               />
             </DialogContent>
@@ -103,12 +101,6 @@ export default function MedicalConditions() {
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col gap-4" aria-busy={conditions.isFetching}>
-          {saved && (
-            <Alert role="status">
-              <AlertDescription>Medical condition added successfully.</AlertDescription>
-            </Alert>
-          )}
-
           {conditions.isPending && (
             <p role="status" className="text-sm text-muted-foreground">
               Loading medical conditions...

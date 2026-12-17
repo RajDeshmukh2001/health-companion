@@ -18,6 +18,7 @@ import {
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { allergySeverityClasses } from "@/constants/allergy";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/lib/toast";
 import { createAllergy, getAllergies } from "@/services/allergy-service";
 
 export default function Allergies() {
@@ -25,7 +26,6 @@ export default function Allergies() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const allergies = useQuery({
     queryKey: ["allergies", user?.id, page],
@@ -38,6 +38,7 @@ export default function Allergies() {
     retry: false,
     gcTime: 0,
     onSuccess: () => {
+      toast.add({ type: "success", title: "Allergy added successfully." });
       setPage(1);
       return queryClient.invalidateQueries({ queryKey: ["allergies", user?.id] });
     },
@@ -60,7 +61,6 @@ export default function Allergies() {
               if (mutation.isPending) return;
               if (nextOpen) {
                 mutation.reset();
-                setSaved(false);
               }
               setOpen(nextOpen);
             }}
@@ -93,10 +93,8 @@ export default function Allergies() {
               <AllergyForm
                 onSubmit={mutation.mutateAsync}
                 isPending={mutation.isPending}
-                error={mutation.error}
                 onSuccess={() => {
                   setOpen(false);
-                  setSaved(true);
                 }}
               />
             </DialogContent>
@@ -104,12 +102,6 @@ export default function Allergies() {
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col gap-4" aria-busy={allergies.isFetching}>
-          {saved && (
-            <Alert role="status">
-              <AlertDescription>Allergy added successfully.</AlertDescription>
-            </Alert>
-          )}
-
           {allergies.isPending && (
             <p role="status" className="text-sm text-muted-foreground">
               Loading allergies...
