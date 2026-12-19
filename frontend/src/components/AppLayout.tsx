@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import Logout from "./Logout";
 
 const plannedNavigation = [
-  { label: "Medical Records", icon: FileText },
   { label: "AI Health Assistant", icon: Sparkles },
   { label: "Interaction Checker", icon: ShieldAlert },
 ];
@@ -75,6 +74,21 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         >
           <Pill className="size-4 shrink-0" aria-hidden="true" />
           Medications
+        </NavLink>
+
+        <NavLink
+          to="/medical-records"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded px-3 py-2 text-label-lg transition-colors ${
+              isActive
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "text-muted-foreground hover:bg-surface-low hover:text-foreground"
+            }`
+          }
+        >
+          <FileText className="size-4 shrink-0" aria-hidden="true" />
+          Medical Records
         </NavLink>
 
         {plannedNavigation.map(({ label, icon: Icon }) => (
