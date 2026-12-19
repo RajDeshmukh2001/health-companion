@@ -30,6 +30,10 @@ def validate_content(data: bytes, extension: str) -> None:
         reader = PdfReader(BytesIO(data), strict=True)
         if "/Root" in reader.trailer:
           return
+        if len(reader.pages) > 0:
+          for page in reader.pages:
+            _ = page.mediabox
+          return
     else:
       image_format = "JPEG" if extension == "jpg" else "PNG"
       with Image.open(BytesIO(data), formats=[image_format]) as image:
