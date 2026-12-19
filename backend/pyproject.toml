@@ -6,10 +6,14 @@ dependencies = [
     "alembic>=1.20.1",
     "fastapi[standard]>=0.165.2",
     "pgvector>=0.5.1",
+    "pillow>=13.0.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
     "pyjwt[crypto]>=2.15.1",
+    "pypdf>=7.4.2",
+    "python-multipart>=0.0.34",
     "sqlalchemy[asyncio]>=2.1.10",
+    "supabase[aiohttp]==3.0.0a1",
 ]
 
 [dependency-groups]

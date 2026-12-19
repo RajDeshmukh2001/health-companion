@@ -156,6 +156,8 @@ DB_PASSWORD=YOUR_DATABASE_PASSWORD
 DB_SSL_MODE=verify-full
 DB_SSL_ROOT_CERT=certs/supabase-ca.crt
 SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_SECRET_KEY=sb_secret_your_backend_only_key
+SUPABASE_STORAGE_BUCKET=medical-records
 SUPABASE_JWT_AUDIENCE=authenticated
 CORS_ORIGINS=["http://localhost:5173"]
 ```
@@ -176,7 +178,9 @@ Migrations enable pgvector and create `public.profiles`, its foreign key to `aut
 
 ### 6. Verify Authentication Configuration
 
-Open `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` and verify that the current signing key is asymmetric. The backend does not require a Supabase service-role key or signing secret. Registration must supply `full_name` metadata (trimmed, 2–100 characters).
+Open `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` and verify that the current signing key is asymmetric. JWT verification does not require a signing secret. Registration must supply `full_name` metadata (trimmed, 2–100 characters).
+
+Create a private `medical-records` bucket in Supabase Storage. Keep the privileged Storage secret key in the backend environment only. Authenticated uploads accept one synthetic PDF, JPEG or PNG up to 5 MB. Files remain pending; retrieval and processing are not implemented.
 
 ### 7. Start the Backend
 
