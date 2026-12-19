@@ -7,6 +7,7 @@ from supabase.aiohttp import create_aclient
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
+from app.core.middleware import MedicalRecordUploadLimit
 from app.db.session import engine
 
 settings = get_settings()
@@ -32,6 +33,9 @@ app = FastAPI(
   lifespan=lifespan,
 )
 
+app.add_middleware(MedicalRecordUploadLimit, path=f"{settings.api_v1_prefix}/medical-records")
+
+# Register CORS last so it also wraps upload limit responses.
 app.add_middleware(
   CORSMiddleware,
   allow_origins=settings.cors_origins,
