@@ -5,6 +5,7 @@ import Dashboard from "@/pages/Dashboard";
 import HealthProfile from "@/pages/HealthProfile";
 import Home from "@/pages/Home";
 import Login from "@/pages/Login";
+import MedicalRecords from "@/pages/MedicalRecords";
 import Medications from "@/pages/Medications";
 import NotFound from "@/pages/NotFound";
 import Register from "@/pages/Register";
@@ -25,6 +26,9 @@ const AppRoutes = () => {
 
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout title="Medical Records" />}>
+          <Route path="/medical-records" element={<MedicalRecords />} />
+        </Route>
         <Route element={<AppLayout title="Dashboard" />}>
           <Route path="/dashboard" element={<Dashboard />} />
         </Route>

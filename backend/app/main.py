@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from supabase.aiohttp import create_aclient
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
@@ -14,7 +15,11 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
   try:
-    yield
+    async with create_aclient(
+      settings.supabase_url, settings.supabase_secret_key.get_secret_value()
+    ) as client:
+      _app.state.storage = client.storage.from_(settings.supabase_storage_bucket)
+      yield
   finally:
     await engine.dispose()
 
