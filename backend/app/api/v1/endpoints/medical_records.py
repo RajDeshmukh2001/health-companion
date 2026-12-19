@@ -19,6 +19,7 @@ from app.schemas.medical_record import MedicalRecordResponse, RecordCategory
 router = APIRouter(prefix="/medical-records", tags=["Medical Records"])
 logger = logging.getLogger(__name__)
 MAX_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_PIXELS = 25_000_000
 MIME_TYPES = {"pdf": "application/pdf", "jpg": "image/jpeg", "png": "image/png"}
 
 
@@ -32,10 +33,22 @@ def validate_content(data: bytes, extension: str) -> None:
     else:
       image_format = "JPEG" if extension == "jpg" else "PNG"
       with Image.open(BytesIO(data), formats=[image_format]) as image:
+        width, height = image.size
+
+        if width * height > MAX_IMAGE_PIXELS:
+          raise HTTPException(413, "Image resolution exceeds 20 megapixels.")
+
         image.verify()
       with Image.open(BytesIO(data), formats=[image_format]) as image:
+        width, height = image.size
+
+        if width * height > MAX_IMAGE_PIXELS:
+          raise HTTPException(413, "Image resolution exceeds 20 megapixels.")
+
         image.load()
       return
+  except HTTPException:
+    raise
   except Exception as exc:
     raise HTTPException(415, "Invalid or damaged document.") from exc
   raise HTTPException(415, "Invalid PDF document.")
