@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, FileImage, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Eye, FileImage, FileText } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PROCESSING_STATUS_CONFIG } from "@/constants/medical-records-status";
+import { toast } from "@/lib/toast";
 import type { getMedicalRecords } from "@/services/medical-record-service";
-import { categories } from "@/services/medical-record-service";
+import { categories, getMedicalRecordFile } from "@/services/medical-record-service";
 import { formatDate } from "@/utils/format-date";
 import { formatFileSize } from "@/utils/format-file-size";
 
@@ -28,6 +30,37 @@ interface MedicalRecordsTableProps {
 }
 
 const MedicalRecordsTable = ({ records, page, onPageChange }: MedicalRecordsTableProps) => {
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  async function openFile(id: string, download: boolean) {
+    if (pendingId) return;
+    const tab = download ? null : window.open("about:blank", "_blank");
+    if (!download && !tab) {
+      toast.add({ type: "error", title: "Allow pop-ups to preview this document." });
+      return;
+    }
+    if (tab) tab.opener = null;
+    setPendingId(id);
+    try {
+      const url = await getMedicalRecordFile(id, download);
+      if (tab) {
+        tab.location.replace(url);
+      } else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.rel = "noopener noreferrer";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+    } catch {
+      tab?.close();
+      toast.add({ type: "error", title: "Unable to open the document. Please try again." });
+    } finally {
+      setPendingId(null);
+    }
+  }
+
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <h2 className="text-title-md sm:text-title-lg">
@@ -58,16 +91,21 @@ const MedicalRecordsTable = ({ records, page, onPageChange }: MedicalRecordsTabl
             <Table className="min-w-180">
               <TableHeader className="bg-surface-low">
                 <TableRow>
-                  {["Document name", "Category", "Uploaded", "Size", "Processing status"].map(
-                    (heading) => (
-                      <TableHead
-                        key={heading}
-                        className="px-4 py-3 text-label-md text-muted-foreground"
-                      >
-                        {heading}
-                      </TableHead>
-                    ),
-                  )}
+                  {[
+                    "Document name",
+                    "Category",
+                    "Uploaded",
+                    "Size",
+                    "Processing status",
+                    "Actions",
+                  ].map((heading) => (
+                    <TableHead
+                      key={heading}
+                      className="px-4 py-3 text-label-md text-muted-foreground"
+                    >
+                      {heading}
+                    </TableHead>
+                  ))}
                 </TableRow>
               </TableHeader>
 
@@ -77,7 +115,10 @@ const MedicalRecordsTable = ({ records, page, onPageChange }: MedicalRecordsTabl
                     <TableCell className="max-w-72 px-4 py-3.5 text-title-md break-all whitespace-normal">
                       <span className="flex items-center gap-2">
                         {record.mime_type === "application/pdf" ? (
-                          <FileText className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                          <FileText
+                            className="size-4 shrink-0 text-primary text-red-500"
+                            aria-hidden="true"
+                          />
                         ) : (
                           <FileImage className="size-4 shrink-0 text-primary" aria-hidden="true" />
                         )}
@@ -108,6 +149,37 @@ const MedicalRecordsTable = ({ records, page, onPageChange }: MedicalRecordsTabl
                         />
                         {PROCESSING_STATUS_CONFIG[record.processing_status].label}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5">
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          title="Preview document"
+                          aria-label={`Preview ${record.file_name}`}
+                          disabled={pendingId !== null}
+                          onClick={() => void openFile(record.id, false)}
+                        >
+                          <Eye aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          title="Download document"
+                          aria-label={`Download ${record.file_name}`}
+                          disabled={pendingId !== null}
+                          onClick={() => void openFile(record.id, true)}
+                        >
+                          <Download aria-hidden="true" />
+                        </Button>
+                        {pendingId === record.id && (
+                          <span role="status" className="sr-only">
+                            Preparing document...
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
