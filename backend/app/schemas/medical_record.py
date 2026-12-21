@@ -35,3 +35,8 @@ class MedicalRecordPageResponse(BaseModel):
   page_size: int = 10
   total_items: int
   total_pages: int
+
+
+class MedicalRecordFileResponse(BaseModel):
+  url: str
+  expires_in: int = 300

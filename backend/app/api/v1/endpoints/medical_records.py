@@ -4,18 +4,20 @@ from contextlib import suppress
 from io import BytesIO
 from pathlib import PureWindowsPath
 from typing import Annotated
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image
 from pypdf import PdfReader
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from storage3.exceptions import StorageApiError
 
 from app.api.dependencies import CurrentUser, DBSession
 from app.models.medical_record import MedicalRecord
 from app.schemas.medical_record import (
+  MedicalRecordFileResponse,
   MedicalRecordPageResponse,
   MedicalRecordResponse,
   RecordCategory,
@@ -26,6 +28,43 @@ logger = logging.getLogger(__name__)
 MAX_BYTES = 5 * 1024 * 1024
 MAX_IMAGE_PIXELS = 25_000_000
 MIME_TYPES = {"pdf": "application/pdf", "jpg": "image/jpeg", "png": "image/png"}
+
+
+@router.get("/{id}/file", response_model=MedicalRecordFileResponse)
+async def get_medical_record_file(
+  id: UUID,
+  request: Request,
+  response: Response,
+  current_user: CurrentUser,
+  db: DBSession,
+  download: bool = False,
+) -> MedicalRecordFileResponse:
+  try:
+    record = await db.scalar(
+      select(MedicalRecord).where(
+        MedicalRecord.id == id,
+        MedicalRecord.user_id == current_user.id,
+        MedicalRecord.deleted_at.is_(None),
+      )
+    )
+  except SQLAlchemyError as exc:
+    raise HTTPException(status_code=503, detail="Database is unavailable.") from exc
+  if record is None:
+    raise HTTPException(status_code=404, detail="Medical record not found.")
+  try:
+    async with asyncio.timeout(30):
+      await request.app.state.storage.info(record.storage_path)
+      url = await request.app.state.storage.create_signed_url(
+        record.storage_path, 300, download=record.file_name if download else None
+      )
+  except StorageApiError as exc:
+    if str(exc.status) == "404" or exc.code in ("NoSuchKey", "ObjectNotFound"):
+      raise HTTPException(status_code=404, detail="Medical record file not found.") from exc
+    raise HTTPException(status_code=503, detail="Document storage unavailable.") from exc
+  except Exception as exc:
+    raise HTTPException(status_code=503, detail="Document storage unavailable.") from exc
+  response.headers["Cache-Control"] = "no-store"
+  return MedicalRecordFileResponse(url=url)
 
 
 @router.get("", response_model=MedicalRecordPageResponse)
