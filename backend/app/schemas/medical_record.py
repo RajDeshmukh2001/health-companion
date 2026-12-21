@@ -27,3 +27,11 @@ class MedicalRecordResponse(BaseModel):
   processing_status: ProcessingStatus
   created_at: datetime
   updated_at: datetime
+
+
+class MedicalRecordPageResponse(BaseModel):
+  items: list[MedicalRecordResponse]
+  page: int
+  page_size: int = 10
+  total_items: int
+  total_pages: int
