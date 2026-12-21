@@ -6,21 +6,57 @@ from pathlib import PureWindowsPath
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image
 from pypdf import PdfReader
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api.dependencies import CurrentUser, DBSession
 from app.models.medical_record import MedicalRecord
-from app.schemas.medical_record import MedicalRecordResponse, RecordCategory
+from app.schemas.medical_record import (
+  MedicalRecordPageResponse,
+  MedicalRecordResponse,
+  RecordCategory,
+)
 
 router = APIRouter(prefix="/medical-records", tags=["Medical Records"])
 logger = logging.getLogger(__name__)
 MAX_BYTES = 5 * 1024 * 1024
 MAX_IMAGE_PIXELS = 25_000_000
 MIME_TYPES = {"pdf": "application/pdf", "jpg": "image/jpeg", "png": "image/png"}
+
+
+@router.get("", response_model=MedicalRecordPageResponse)
+async def get_medical_records(
+  current_user: CurrentUser, db: DBSession, page: Annotated[int, Query(ge=1)] = 1
+) -> MedicalRecordPageResponse:
+  page_size = 10
+  filters = (MedicalRecord.user_id == current_user.id, MedicalRecord.deleted_at.is_(None))
+  try:
+    total_items = (
+      await db.scalar(select(func.count()).select_from(MedicalRecord).where(*filters)) or 0
+    )
+    offset = (page - 1) * page_size
+    items = []
+    if offset < total_items:
+      result = await db.scalars(
+        select(MedicalRecord)
+        .where(*filters)
+        .order_by(MedicalRecord.created_at.desc(), MedicalRecord.id.desc())
+        .offset(offset)
+        .limit(page_size)
+      )
+      items = [MedicalRecordResponse.model_validate(item) for item in result.all()]
+  except SQLAlchemyError as exc:
+    raise HTTPException(status_code=503, detail="Database is unavailable.") from exc
+  return MedicalRecordPageResponse(
+    items=items,
+    page=page,
+    total_items=total_items,
+    total_pages=(total_items + page_size - 1) // page_size,
+  )
 
 
 def validate_content(data: bytes, extension: str) -> None:
