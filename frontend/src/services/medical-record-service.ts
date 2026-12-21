@@ -43,6 +43,19 @@ export async function getMedicalRecords(page: number, signal?: AbortSignal) {
   return recordPageSchema.parse(data);
 }
 
+export async function getMedicalRecordFile(id: string, download: boolean) {
+  const { data } = await api.get<unknown>(`/medical-records/${id}/file`, {
+    params: { download },
+  });
+  const result = z.object({ url: z.url(), expires_in: z.number().positive() }).parse(data);
+  const url = new URL(result.url);
+  const supabaseUrl = new URL(import.meta.env.VITE_SUPABASE_URL);
+  if (url.origin !== supabaseUrl.origin || !url.pathname.startsWith("/storage/v1/object/sign/")) {
+    throw new Error("Invalid document URL.");
+  }
+  return url.href;
+}
+
 export async function uploadMedicalRecord(values: { file: File; category: string }) {
   const body = new FormData();
   body.append("file", values.file);
