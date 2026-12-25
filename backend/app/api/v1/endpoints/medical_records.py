@@ -17,10 +17,16 @@ from storage3.exceptions import StorageApiError
 from app.api.dependencies import CurrentUser, DBSession
 from app.models.medical_record import MedicalRecord
 from app.schemas.medical_record import (
+  MedicalRecordExtractionResponse,
   MedicalRecordFileResponse,
+  MedicalRecordPageContent,
   MedicalRecordPageResponse,
   MedicalRecordResponse,
   RecordCategory,
+)
+from app.services.document_extraction import (
+  DocumentExtractionError,
+  extract_document,
 )
 
 router = APIRouter(prefix="/medical-records", tags=["Medical Records"])
@@ -101,36 +107,76 @@ async def get_medical_records(
 def validate_content(data: bytes, extension: str) -> None:
   try:
     if extension == "pdf":
-      if data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF"):
-        reader = PdfReader(BytesIO(data), strict=True)
-        if "/Root" in reader.trailer:
-          return
-        if len(reader.pages) > 0:
-          for page in reader.pages:
-            _ = page.mediabox
-          return
-    else:
+      if not data.startswith(b"%PDF-") or not data.rstrip().endswith(b"%%EOF"):
+        raise HTTPException(415, "Invalid PDF document.")
+
+      reader = PdfReader(BytesIO(data), strict=True)
+
+      if reader.is_encrypted:
+        raise HTTPException(422, "Encrypted PDFs are not supported.")
+
+      if "/Root" not in reader.trailer or len(reader.pages) == 0:
+        raise HTTPException(415, "Invalid PDF document.")
+
+      for page in reader.pages:
+        _ = page.mediabox
+
+    elif extension in ("jpg", "png"):
       image_format = "JPEG" if extension == "jpg" else "PNG"
+
       with Image.open(BytesIO(data), formats=[image_format]) as image:
         width, height = image.size
 
         if width * height > MAX_IMAGE_PIXELS:
-          raise HTTPException(413, "Image resolution exceeds 20 megapixels.")
+          raise HTTPException(413, "Image resolution exceeds 25 megapixels.")
 
         image.verify()
+
       with Image.open(BytesIO(data), formats=[image_format]) as image:
-        width, height = image.size
-
-        if width * height > MAX_IMAGE_PIXELS:
-          raise HTTPException(413, "Image resolution exceeds 20 megapixels.")
-
         image.load()
-      return
+
+    else:
+      raise HTTPException(415, "Unsupported file type.")
+
   except HTTPException:
     raise
   except Exception as exc:
     raise HTTPException(415, "Invalid or damaged document.") from exc
-  raise HTTPException(415, "Invalid PDF document.")
+
+
+async def validate_uploaded_file(
+  file: UploadFile,
+) -> tuple[str, str, str, bytes]:
+  name = PureWindowsPath(file.filename or "").name.strip()
+
+  if not name or len(name) > 255 or not name.isprintable():
+    raise HTTPException(422, "Invalid file name.")
+
+  extension = PureWindowsPath(name).suffix.lower().removeprefix(".")
+
+  if extension == "jpeg":
+    extension = "jpg"
+
+  mime = MIME_TYPES.get(extension)
+
+  if not mime or file.content_type not in (
+    mime,
+    None,
+    "application/octet-stream",
+  ):
+    raise HTTPException(415, "Select a PDF, JPEG or PNG file.")
+
+  data = await file.read(MAX_BYTES + 1)
+
+  if not data:
+    raise HTTPException(422, "The file is empty.")
+
+  if len(data) > MAX_BYTES:
+    raise HTTPException(413, "File exceeds 5 MB.")
+
+  await run_in_threadpool(validate_content, data, extension)
+
+  return name, extension, mime, data
 
 
 @router.post("", status_code=201)
@@ -141,21 +187,7 @@ async def upload_record(
   file: UploadFile,
   category: Annotated[RecordCategory, Form()],
 ) -> MedicalRecordResponse:
-  name = PureWindowsPath(file.filename or "").name.strip()
-  if not name or len(name) > 255 or not name.isprintable():
-    raise HTTPException(422, "Invalid file name.")
-  extension = PureWindowsPath(name).suffix.lower().removeprefix(".")
-  if extension == "jpeg":
-    extension = "jpg"
-  mime = MIME_TYPES.get(extension)
-  if not mime or file.content_type not in (mime, None, "application/octet-stream"):
-    raise HTTPException(415, "Select a PDF, JPEG or PNG file.")
-  data = await file.read(MAX_BYTES + 1)
-  if not data:
-    raise HTTPException(422, "The file is empty.")
-  if len(data) > MAX_BYTES:
-    raise HTTPException(413, "File exceeds 5 MB.")
-  await run_in_threadpool(validate_content, data, extension)
+  name, extension, mime, data = await validate_uploaded_file(file)
 
   record_id = uuid4()
   path = f"{current_user.id}/{record_id}.{extension}"
@@ -194,3 +226,34 @@ async def upload_record(
         logger.error("Medical record upload cleanup failed.")
     raise HTTPException(503, "Could not confirm document registration.") from exc
   return response
+
+
+@router.post("/extract", response_model=MedicalRecordExtractionResponse)
+async def extract_record(
+  current_user: CurrentUser,
+  file: UploadFile,
+  response: Response,
+) -> MedicalRecordExtractionResponse:
+  _, _, mime, data = await validate_uploaded_file(file)
+
+  try:
+    async with asyncio.timeout(120):
+      pages = await extract_document(data, mime)
+
+  except DocumentExtractionError as exc:
+    raise HTTPException(
+      status_code=422,
+      detail="Unable to extract document content.",
+    ) from exc
+
+  except TimeoutError as exc:
+    raise HTTPException(
+      status_code=504,
+      detail="Document extraction timed out.",
+    ) from exc
+
+  response.headers["Cache-Control"] = "no-store"
+
+  return MedicalRecordExtractionResponse(
+    pages=[MedicalRecordPageContent(**page) for page in pages],
+  )

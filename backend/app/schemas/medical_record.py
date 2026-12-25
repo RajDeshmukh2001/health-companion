@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 type RecordCategory = Literal[
   "lab_report",
@@ -40,3 +40,12 @@ class MedicalRecordPageResponse(BaseModel):
 class MedicalRecordFileResponse(BaseModel):
   url: str
   expires_in: int = 300
+
+
+class MedicalRecordPageContent(BaseModel):
+  page_number: int = Field(gt=0)
+  content: str
+
+
+class MedicalRecordExtractionResponse(BaseModel):
+  pages: list[MedicalRecordPageContent]

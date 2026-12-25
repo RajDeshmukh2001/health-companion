@@ -10,13 +10,19 @@ MAX_REQUEST_BYTES = 6 * 1024 * 1024
 class MedicalRecordUploadLimit:
   def __init__(self, app: ASGIApp, path: str) -> None:
     self.app = app
-    self.path = path
+
+    base_path = path.rstrip("/")
+
+    self.paths = {
+      base_path,
+      f"{base_path}/extract",
+    }
 
   async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
     if (
       scope["type"] != "http"
       or scope["method"] != "POST"
-      or scope["path"].rstrip("/") != self.path.rstrip("/")
+      or scope["path"].rstrip("/") not in self.paths
     ):
       await self.app(scope, receive, send)
       return
