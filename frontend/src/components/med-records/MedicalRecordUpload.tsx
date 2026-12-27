@@ -1,13 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { FileUp, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { FileUp, LoaderCircle, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
-import { uploadMedicalRecord } from "@/services/medical-record-service";
+import { categories, extractMedicalRecord } from "@/services/medical-record-service";
 
-import MedicalRecordUploadDialog from "./MedicalRecordUploadDialog";
+import MedicalRecordReviewDialog from "./MedicalRecordReviewDialog";
 
 function selectionError(files: FileList) {
   if (files.length !== 1) return "Select one file at a time.";
@@ -23,31 +23,43 @@ function selectionError(files: FileList) {
   }
 }
 
-const MedicalRecordUpload = ({ onSuccess }: { onSuccess: () => void }) => {
+const MedicalRecordUpload = (_props: { onSuccess: () => void }) => {
   const [file, setFile] = useState<File | null>(null);
+  const [category, setCategory] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [fileUrl, setFileUrl] = useState("");
+  const fileUrlRef = useRef("");
+
   const input = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
 
-  const upload = useMutation({
-    mutationFn: uploadMedicalRecord,
+  useEffect(() => {
+    return () => {
+      URL.revokeObjectURL(fileUrlRef.current);
+    };
+  }, []);
+
+  const extraction = useMutation({
+    mutationFn: extractMedicalRecord,
     retry: false,
     gcTime: 0,
-    onSuccess: () => {
-      setFile(null);
-      toast.add({
-        type: "success",
-        title: "Medical record uploaded.",
-      });
-      onSuccess();
-    },
+
     onError: (error) => {
       const status = isAxiosError(error) ? error.response?.status : undefined;
+
+      setFile(null);
+
+      URL.revokeObjectURL(fileUrlRef.current);
+      fileUrlRef.current = "";
+      setFileUrl("");
+
       toast.add({
         type: "error",
-        title: status === 415 ? "Invalid or damaged document." : "Could not confirm the upload.",
+        title:
+          status === 415 ? "Invalid or damaged document." : "Could not extract document content.",
       });
     },
+
     onSettled: () => {
       submitting.current = false;
     },
@@ -55,21 +67,45 @@ const MedicalRecordUpload = ({ onSuccess }: { onSuccess: () => void }) => {
 
   function selectFile(files: FileList) {
     if (file || submitting.current) return;
+
+    if (!category) {
+      toast.add({
+        type: "warning",
+        title: "Select a document category first.",
+      });
+      return;
+    }
+
     const error = selectionError(files);
+
     if (error) {
       toast.add({ type: "error", title: error });
       return;
     }
-    upload.reset();
-    setFile(files[0]);
-  }
-
-  function handleSubmit(category: string) {
-    if (!file || !category || submitting.current) return;
 
     submitting.current = true;
 
-    upload.mutate({ file, category });
+    extraction.reset();
+
+    const selectedFile = files[0];
+    const url = URL.createObjectURL(selectedFile);
+
+    fileUrlRef.current = url;
+
+    setFile(selectedFile);
+    setFileUrl(url);
+
+    extraction.mutate(selectedFile);
+  }
+
+  function closeReview() {
+    URL.revokeObjectURL(fileUrlRef.current);
+    fileUrlRef.current = "";
+
+    setFileUrl("");
+    setFile(null);
+    setCategory("");
+    extraction.reset();
   }
 
   return (
@@ -78,7 +114,7 @@ const MedicalRecordUpload = ({ onSuccess }: { onSuccess: () => void }) => {
         className={`flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed p-6 text-center transition-colors hover:border-primary sm:p-8 ${dragging ? "border-primary bg-accent" : "border-border bg-card"}`}
         onDragOver={(event) => {
           event.preventDefault();
-          setDragging(true);
+          if (!file) setDragging(true);
         }}
         onDragLeave={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
@@ -96,16 +132,36 @@ const MedicalRecordUpload = ({ onSuccess }: { onSuccess: () => void }) => {
         <div className="space-y-1">
           <h2 className="text-title-lg">Upload medical records</h2>
           <p className="text-body-md text-muted-foreground">
-            Drag and drop one lab reports, visit summaries, or imaging notes (PDF, JPEG or PNG) up
-            to 5 MB.
+            Drag and drop a medical document (PDF, JPEG or PNG) up to 5 MB.
           </p>
         </div>
+
+        <label className="grid w-full max-w-xs gap-2 text-left text-label-lg">
+          <span className="sr-only">Category</span>
+          <select
+            className="w-full rounded-md border bg-background p-2"
+            value={category}
+            disabled={!!file || extraction.isPending}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            <option value="" disabled>
+              Select a category
+            </option>
+
+            {Object.entries(categories).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
 
         <input
           hidden
           ref={input}
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
+          disabled={!category || !!file}
           onChange={(event) => {
             const files = event.target.files;
             if (files?.length) selectFile(files);
@@ -113,17 +169,37 @@ const MedicalRecordUpload = ({ onSuccess }: { onSuccess: () => void }) => {
           }}
         />
 
-        <Button className="mt-2 h-9" onClick={() => input.current?.click()}>
-          <Upload aria-hidden="true" /> Select File
+        <Button
+          className="mt-2 h-9 w-full sm:w-fit"
+          disabled={!category || !!file || extraction.isPending}
+          onClick={() => input.current?.click()}
+        >
+          {extraction.isPending ? (
+            <>
+              <LoaderCircle className="animate-spin" />
+              Extracting content…
+            </>
+          ) : (
+            <>
+              <Upload aria-hidden="true" />
+              Select File
+            </>
+          )}
         </Button>
+
+        {extraction.isPending && (
+          <p role="status" className="text-body-sm text-muted-foreground">
+            Extracting document content. Please wait…
+          </p>
+        )}
       </section>
 
-      {file && (
-        <MedicalRecordUploadDialog
+      {file && fileUrl && extraction.data && (
+        <MedicalRecordReviewDialog
           file={file}
-          isPending={upload.isPending}
-          onClose={() => setFile(null)}
-          onSubmit={handleSubmit}
+          fileUrl={fileUrl}
+          pages={extraction.data.pages}
+          onClose={closeReview}
         />
       )}
     </>
