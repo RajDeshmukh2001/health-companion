@@ -5,7 +5,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
-import { categories, extractMedicalRecord } from "@/services/medical-record-service";
+import type { ExtractedPage } from "@/schemas/medical-record-schema";
+import {
+  categories,
+  extractMedicalRecord,
+  uploadMedicalRecord,
+} from "@/services/medical-record-service";
 
 import MedicalRecordReviewDialog from "./MedicalRecordReviewDialog";
 
@@ -23,7 +28,7 @@ function selectionError(files: FileList) {
   }
 }
 
-const MedicalRecordUpload = (_props: { onSuccess: () => void }) => {
+const MedicalRecordUpload = ({ onSuccess }: { onSuccess: () => void }) => {
   const [file, setFile] = useState<File | null>(null);
   const [category, setCategory] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -65,6 +70,41 @@ const MedicalRecordUpload = (_props: { onSuccess: () => void }) => {
     },
   });
 
+  const upload = useMutation({
+    mutationFn: uploadMedicalRecord,
+    retry: false,
+    gcTime: 0,
+
+    onSuccess: () => {
+      closeReview();
+
+      toast.add({
+        type: "success",
+        title: "Medical record uploaded.",
+      });
+
+      onSuccess();
+    },
+
+    onError: (error) => {
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+
+      toast.add({
+        type: "error",
+        title:
+          status === 422
+            ? "Invalid document content. Please review the pages."
+            : status === 413
+              ? "Document content exceeds the allowed size."
+              : "Could not confirm the upload.",
+      });
+    },
+
+    onSettled: () => {
+      submitting.current = false;
+    },
+  });
+
   function selectFile(files: FileList) {
     if (file || submitting.current) return;
 
@@ -96,6 +136,18 @@ const MedicalRecordUpload = (_props: { onSuccess: () => void }) => {
     setFileUrl(url);
 
     extraction.mutate(selectedFile);
+  }
+
+  function handleAccept(pages: ExtractedPage[]) {
+    if (!file || !category || submitting.current) return;
+
+    submitting.current = true;
+
+    upload.mutate({
+      file,
+      category,
+      pages,
+    });
   }
 
   function closeReview() {
@@ -199,7 +251,9 @@ const MedicalRecordUpload = (_props: { onSuccess: () => void }) => {
           file={file}
           fileUrl={fileUrl}
           pages={extraction.data.pages}
+          isPending={upload.isPending}
           onClose={closeReview}
+          onAccept={handleAccept}
         />
       )}
     </>

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -16,14 +16,18 @@ interface MedicalRecordReviewDialogProps {
   file: File;
   fileUrl: string;
   pages: ExtractedPage[];
+  isPending: boolean;
   onClose: () => void;
+  onAccept: (pages: ExtractedPage[]) => void;
 }
 
 const MedicalRecordReviewDialog = ({
   file,
   fileUrl,
   pages,
+  isPending,
   onClose,
+  onAccept,
 }: MedicalRecordReviewDialogProps) => {
   const [editedPages, setEditedPages] = useState(pages);
   const [pageIndex, setPageIndex] = useState(0);
@@ -41,10 +45,11 @@ const MedicalRecordReviewDialog = ({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !isPending) onClose();
       }}
     >
       <DialogContent
+        showCloseButton={!isPending}
         className="max-h-[95dvh] overflow-y-auto sm:max-w-6xl"
         onInteractOutside={(event) => event.preventDefault()}
       >
@@ -85,6 +90,7 @@ const MedicalRecordReviewDialog = ({
               aria-label="Extracted document content"
               className="h-[55vh] w-full resize-none rounded-md border bg-background p-3 text-body-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={currentPage.content}
+              disabled={isPending}
               onChange={(event) => updateContent(event.target.value)}
             />
           </section>
@@ -96,7 +102,7 @@ const MedicalRecordReviewDialog = ({
               variant="outline"
               size="icon"
               aria-label="Previous page"
-              disabled={pageIndex === 0}
+              disabled={pageIndex === 0 || isPending}
               onClick={() => setPageIndex((previous) => previous - 1)}
             >
               <ChevronLeft />
@@ -110,7 +116,7 @@ const MedicalRecordReviewDialog = ({
               variant="outline"
               size="icon"
               aria-label="Next page"
-              disabled={pageIndex === editedPages.length - 1}
+              disabled={pageIndex === editedPages.length - 1 || isPending}
               onClick={() => setPageIndex((previous) => previous + 1)}
             >
               <ChevronRight />
@@ -124,11 +130,23 @@ const MedicalRecordReviewDialog = ({
         </p>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={isPending} onClick={onClose}>
             Close
           </Button>
 
-          <Button disabled>Accept</Button>
+          <Button
+            disabled={isPending || editedPages.some((page) => !page.content.trim())}
+            onClick={() => onAccept(editedPages)}
+          >
+            {isPending ? (
+              <>
+                <LoaderCircle className="animate-spin" />
+                Saving…
+              </>
+            ) : (
+              "Accept"
+            )}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
