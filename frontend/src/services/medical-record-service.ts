@@ -1,4 +1,5 @@
 import { api } from "@/lib/api-client";
+import type { ExtractedPage } from "@/schemas/medical-record-schema";
 import {
   extractionResponseSchema,
   medicalRecordFileSchema,
@@ -33,10 +34,17 @@ export async function getMedicalRecordFile(id: string, download: boolean) {
   return url.href;
 }
 
-export async function uploadMedicalRecord(values: { file: File; category: string }) {
+export async function uploadMedicalRecord(values: {
+  file: File;
+  category: string;
+  pages: ExtractedPage[];
+}) {
   const body = new FormData();
+
   body.append("file", values.file);
   body.append("category", values.category);
+  body.append("approved_content", JSON.stringify({ pages: values.pages }));
+
   await api.post("/medical-records", body, { timeout: 60000 });
 }
 
