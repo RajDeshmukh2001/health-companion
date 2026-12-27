@@ -1,6 +1,9 @@
-import { z } from "zod";
-
 import { api } from "@/lib/api-client";
+import {
+  extractionResponseSchema,
+  medicalRecordFileSchema,
+  recordPageSchema,
+} from "@/schemas/medical-record-schema";
 
 export const categories = {
   lab_report: "Lab report",
@@ -12,32 +15,6 @@ export const categories = {
   other: "Other",
 };
 
-const recordPageSchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.string().uuid(),
-      file_name: z.string(),
-      mime_type: z.enum(["application/pdf", "image/jpeg", "image/png"]),
-      category: z.enum([
-        "lab_report",
-        "prescription",
-        "visit_summary",
-        "specialist_note",
-        "imaging_report",
-        "discharge_summary",
-        "other",
-      ]),
-      file_size: z.number().nonnegative(),
-      processing_status: z.enum(["pending", "processing", "processed", "failed", "unsupported"]),
-      created_at: z.iso.datetime({ offset: true }),
-    }),
-  ),
-  page: z.number().int().positive(),
-  page_size: z.number().int().positive(),
-  total_items: z.number().int().nonnegative(),
-  total_pages: z.number().int().nonnegative(),
-});
-
 export async function getMedicalRecords(page: number, signal?: AbortSignal) {
   const { data } = await api.get<unknown>("/medical-records", { params: { page }, signal });
   return recordPageSchema.parse(data);
@@ -47,7 +24,7 @@ export async function getMedicalRecordFile(id: string, download: boolean) {
   const { data } = await api.get<unknown>(`/medical-records/${id}/file`, {
     params: { download },
   });
-  const result = z.object({ url: z.url(), expires_in: z.number().positive() }).parse(data);
+  const result = medicalRecordFileSchema.parse(data);
   const url = new URL(result.url);
   const supabaseUrl = new URL(import.meta.env.VITE_SUPABASE_URL);
   if (url.origin !== supabaseUrl.origin || !url.pathname.startsWith("/storage/v1/object/sign/")) {
@@ -61,4 +38,13 @@ export async function uploadMedicalRecord(values: { file: File; category: string
   body.append("file", values.file);
   body.append("category", values.category);
   await api.post("/medical-records", body, { timeout: 60000 });
+}
+
+export async function extractMedicalRecord(file: File) {
+  const body = new FormData();
+  body.append("file", file);
+
+  const { data } = await api.post<unknown>("/medical-records/extract", body, { timeout: 150000 });
+
+  return extractionResponseSchema.parse(data);
 }
