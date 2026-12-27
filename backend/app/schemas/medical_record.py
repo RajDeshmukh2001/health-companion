@@ -44,8 +44,18 @@ class MedicalRecordFileResponse(BaseModel):
 
 class MedicalRecordPageContent(BaseModel):
   page_number: int = Field(gt=0)
-  content: str
+  content: str = Field(min_length=1)
 
 
 class MedicalRecordExtractionResponse(BaseModel):
-  pages: list[MedicalRecordPageContent]
+  pages: list[MedicalRecordPageContent] = Field(
+    min_length=1,
+    max_length=15,
+  )
+
+
+class MedicalRecordApprovedContent(BaseModel):
+  pages: list[MedicalRecordPageContent] = Field(
+    min_length=1,
+    max_length=15,
+  )

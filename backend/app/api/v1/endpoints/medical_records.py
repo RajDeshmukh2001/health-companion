@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image
+from pydantic import ValidationError
 from pypdf import PdfReader
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -16,7 +17,9 @@ from storage3.exceptions import StorageApiError
 
 from app.api.dependencies import CurrentUser, DBSession
 from app.models.medical_record import MedicalRecord
+from app.models.medical_record_page import MedicalRecordPage
 from app.schemas.medical_record import (
+  MedicalRecordApprovedContent,
   MedicalRecordExtractionResponse,
   MedicalRecordFileResponse,
   MedicalRecordPageContent,
@@ -186,8 +189,27 @@ async def upload_record(
   db: DBSession,
   file: UploadFile,
   category: Annotated[RecordCategory, Form()],
+  approved_content: Annotated[str, Form()],
 ) -> MedicalRecordResponse:
   name, extension, mime, data = await validate_uploaded_file(file)
+
+  try:
+    approved = MedicalRecordApprovedContent.model_validate_json(approved_content)
+  except ValidationError as exc:
+    raise HTTPException(422, "Invalid approved document content.") from exc
+
+  if any(not page.content.strip() for page in approved.pages):
+    raise HTTPException(422, "Page content cannot be empty.")
+
+  expected_page_count = 1
+
+  if extension == "pdf":
+    expected_page_count = await run_in_threadpool(lambda: len(PdfReader(BytesIO(data)).pages))
+
+  page_numbers = [page.page_number for page in approved.pages]
+
+  if page_numbers != list(range(1, expected_page_count + 1)):
+    raise HTTPException(422, "Invalid document page numbers.")
 
   record_id = uuid4()
   path = f"{current_user.id}/{record_id}.{extension}"
@@ -211,6 +233,18 @@ async def upload_record(
   try:
     db.add(record)
     await db.flush()
+    db.add_all(
+      [
+        MedicalRecordPage(
+          medical_record_id=record_id,
+          page_number=page.page_number,
+          content=page.content,
+        )
+        for page in approved.pages
+      ]
+    )
+    await db.flush()
+
     response = MedicalRecordResponse.model_validate(record)
     committing = True
     await db.commit()
