@@ -69,8 +69,13 @@ async def extract_text_with_llm(data: bytes, mime_type: str) -> str:
       response = await client.aio.models.generate_content(
         model=settings.model,
         contents=[
-          types.Part.from_bytes(data=data, mime_type=mime_type),
-          "Transcribe this document.",
+          types.Content(
+            role="user",
+            parts=[
+              types.Part.from_bytes(data=data, mime_type=mime_type),
+              types.Part.from_text(text="Transcribe this document."),
+            ],
+          )
         ],
         config=types.GenerateContentConfig(system_instruction=EXTRACTION_INSTRUCTIONS),
       )
