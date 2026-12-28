@@ -16,8 +16,6 @@ import { NavLink, Outlet } from "react-router";
 import Logo from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 
-import Logout from "./Logout";
-
 const plannedNavigation = [
   { label: "AI Health Assistant", icon: Sparkles },
   { label: "Interaction Checker", icon: ShieldAlert },
@@ -105,14 +103,20 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="shrink-0 space-y-2 border-t border-sidebar-border p-3">
-        <div
-          aria-disabled="true"
-          className="flex items-center gap-3 rounded px-3 py-2 text-label-lg text-muted-foreground"
+        <NavLink
+          to="/my-account"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded px-3 py-2 text-label-lg transition-colors ${
+              isActive
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "text-muted-foreground hover:bg-surface-low hover:text-foreground"
+            }`
+          }
         >
           <Settings className="size-4 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1">My Account</span>
-          <span className="text-label-md">Soon</span>
-        </div>
+          My Account
+        </NavLink>
       </div>
     </>
   );
@@ -167,7 +171,6 @@ const AppLayout = ({ title }: { title: string }) => {
           </Dialog.Root>
 
           <span className="text-title-lg font-semibold">{title}</span>
-          <Logout />
         </header>
         <Outlet />
       </div>

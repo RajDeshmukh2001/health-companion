@@ -7,6 +7,7 @@ import Home from "@/pages/Home";
 import Login from "@/pages/Login";
 import MedicalRecords from "@/pages/MedicalRecords";
 import Medications from "@/pages/Medications";
+import MyAccount from "@/pages/MyAccount";
 import NotFound from "@/pages/NotFound";
 import Register from "@/pages/Register";
 import GuestRoute from "@/routes/GuestRoute";
@@ -26,6 +27,9 @@ const AppRoutes = () => {
 
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout title="My Account" showLogout={false} />}>
+          <Route path="/my-account" element={<MyAccount />} />
+        </Route>
         <Route element={<AppLayout title="Medical Records" />}>
           <Route path="/medical-records" element={<MedicalRecords />} />
         </Route>
