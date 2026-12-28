@@ -47,6 +47,8 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
       blood_group: "",
       height_cm: "",
       weight_kg: "",
+      systolic_bp: "",
+      diastolic_bp: "",
     },
     values: profile.data
       ? {
@@ -55,6 +57,8 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
           blood_group: profile.data.blood_group ?? "",
           height_cm: profile.data.height_cm ?? "",
           weight_kg: profile.data.weight_kg ?? "",
+          systolic_bp: profile.data.systolic_bp?.toString() ?? "",
+          diastolic_bp: profile.data.diastolic_bp?.toString() ?? "",
         }
       : undefined,
   });
@@ -154,10 +158,15 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
               };
               return (
                 <Field key={field.name} data-invalid={!!error} className="min-w-0">
-                  <FieldLabel htmlFor={field.name}>{field.label}</FieldLabel>
+                  <FieldLabel htmlFor={field.name} className="capitalize">
+                    {field.label}
+                    {(field.name === "date_of_birth" || field.name === "biological_sex") && " *"}
+                  </FieldLabel>
+
                   {"options" in field ? (
                     <select
                       {...props}
+                      required={field.name === "biological_sex"}
                       className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                     >
                       <option value="">Not provided</option>
@@ -170,6 +179,7 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
                   ) : (
                     <Input
                       {...props}
+                      required={field.name === "date_of_birth"}
                       type={field.type}
                       className="h-9 min-w-0 rounded-md"
                       max={field.type === "date" ? today() : field.max}
@@ -182,6 +192,60 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
                 </Field>
               );
             })}
+
+            <Field
+              className="min-w-0"
+              data-invalid={
+                !!(form.formState.errors.systolic_bp || form.formState.errors.diastolic_bp)
+              }
+            >
+              <FieldLabel htmlFor="systolic_bp">Current Blood Pressure</FieldLabel>
+              <div className="flex min-w-0 items-center gap-2">
+                <Input
+                  id="systolic_bp"
+                  type="number"
+                  min="1"
+                  max="2147483647"
+                  step="1"
+                  placeholder="Systolic"
+                  aria-label="Systolic blood pressure"
+                  aria-invalid={!!form.formState.errors.systolic_bp}
+                  aria-describedby={
+                    form.formState.errors.systolic_bp ? "systolic_bp-error" : undefined
+                  }
+                  {...form.register("systolic_bp")}
+                  className="h-9 min-w-0 rounded-md"
+                />
+
+                <span aria-hidden="true">/</span>
+
+                <Input
+                  id="diastolic_bp"
+                  type="number"
+                  min="1"
+                  max="2147483647"
+                  step="1"
+                  placeholder="Diastolic"
+                  aria-label="Diastolic blood pressure"
+                  aria-invalid={!!form.formState.errors.diastolic_bp}
+                  aria-describedby={
+                    form.formState.errors.diastolic_bp ? "diastolic_bp-error" : undefined
+                  }
+                  {...form.register("diastolic_bp")}
+                  className="h-9 min-w-0 rounded-md"
+                />
+
+                <span className="text-sm text-muted-foreground">mmHg</span>
+              </div>
+
+              {form.formState.errors.systolic_bp && (
+                <FieldError id="systolic_bp-error" errors={[form.formState.errors.systolic_bp]} />
+              )}
+
+              {form.formState.errors.diastolic_bp && (
+                <FieldError id="diastolic_bp-error" errors={[form.formState.errors.diastolic_bp]} />
+              )}
+            </Field>
           </fieldset>
         </CardContent>
       </Card>
