@@ -1,3 +1,4 @@
+import { LogOut } from "lucide-react";
 import { useState } from "react";
 
 import { toast } from "@/lib/toast";
@@ -23,7 +24,13 @@ const Logout = () => {
 
   return (
     <>
-      <Button variant="destructive" onClick={handleLogout} disabled={isLoggingOut}>
+      <Button
+        variant="default"
+        className="h-9 gap-2 bg-destructive text-white hover:bg-destructive/90"
+        onClick={handleLogout}
+        disabled={isLoggingOut}
+      >
+        <LogOut aria-hidden="true" />
         {isLoggingOut ? "Logging out..." : "Logout"}
       </Button>
     </>
