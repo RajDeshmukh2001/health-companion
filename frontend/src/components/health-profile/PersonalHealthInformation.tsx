@@ -1,13 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { LoaderCircle, Save } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { personalHealthFields } from "@/constants/health-profile";
@@ -108,22 +108,6 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
       noValidate
       className="space-y-6 sm:space-y-8"
     >
-      <div className="page-header">
-        <div className="space-y-1">
-          <h1 className="section-title">Personal health summary</h1>
-          <p className="page-description">Structured baseline used by the AI Health Assistant.</p>
-        </div>
-
-        <Button type="submit" disabled={disabled} className="self-start py-4 sm:self-auto">
-          {mutation.isPending ? (
-            <LoaderCircle className="animate-spin" aria-hidden="true" />
-          ) : (
-            <Save aria-hidden="true" />
-          )}
-          {mutation.isPending ? "Saving..." : profile.data ? "Update Profile" : "Save Profile"}
-        </Button>
-      </div>
-
       {profile.isPending && (
         <p role="status" className="text-muted-foreground">
           Loading health profile...
@@ -146,14 +130,14 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
         </Alert>
       )}
 
-      <Card className="gap-6 border-border bg-card py-6 shadow-sm">
-        <CardHeader className="mx-4 border-b border-border px-0 pb-4">
-          <CardTitle className="sm:text-lg">Personal health information</CardTitle>
+      <Card className="gap-6 rounded-md p-4 shadow-sm sm:p-6">
+        <CardHeader className="border-b border-border px-0 pb-4">
+          <h2 className="text-title-lg">Personal health information</h2>
           <CardDescription className="text-sm">Core demographics and measurements</CardDescription>
         </CardHeader>
 
-        <CardContent>
-          <fieldset disabled={disabled} className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-3">
+        <CardContent className="px-0">
+          <fieldset disabled={disabled} className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
             <legend className="sr-only">Personal health information</legend>
             {personalHealthFields.map((field) => {
               const error = form.formState.errors[field.name];
@@ -206,7 +190,7 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
                 !!(form.formState.errors.systolic_bp || form.formState.errors.diastolic_bp)
               }
             >
-              <FieldLabel htmlFor="systolic_bp">Current Blood Pressure</FieldLabel>
+              <FieldLabel htmlFor="systolic_bp">Current Blood Pressure (mmHg)</FieldLabel>
               <div className="flex min-w-0 items-center gap-2">
                 <Input
                   id="systolic_bp"
@@ -241,8 +225,6 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
                   {...form.register("diastolic_bp")}
                   className="h-9 min-w-0 rounded-md"
                 />
-
-                <span className="text-sm text-muted-foreground">mmHg</span>
               </div>
 
               {form.formState.errors.systolic_bp && (
@@ -255,6 +237,11 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
             </Field>
           </fieldset>
         </CardContent>
+
+        <Button type="submit" disabled={disabled} className="h-9 self-end py-4">
+          {mutation.isPending && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+          {mutation.isPending ? "Saving..." : profile.data ? "Update Profile" : "Save Profile"}
+        </Button>
       </Card>
     </form>
   );
