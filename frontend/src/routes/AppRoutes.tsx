@@ -27,7 +27,7 @@ const AppRoutes = () => {
 
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout title="My Account" showLogout={false} />}>
+        <Route element={<AppLayout title="My Account" />}>
           <Route path="/my-account" element={<MyAccount />} />
         </Route>
         <Route element={<AppLayout title="Medical Records" />}>
