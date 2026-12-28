@@ -127,7 +127,9 @@ def extract_pdf_pages(data: bytes) -> list[tuple[int, str, bytes | None]]:
 
     page_bytes = None
 
-    if not text:
+    has_images = len(page.images) > 0
+
+    if not text or has_images:
       page_bytes = create_single_page_pdf(reader, index)
 
     pages.append((index + 1, text, page_bytes))
