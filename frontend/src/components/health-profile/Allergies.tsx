@@ -40,6 +40,7 @@ export default function Allergies() {
     onSuccess: () => {
       toast.add({ type: "success", title: "Allergy added successfully." });
       setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["dashboard", user?.id] });
       return queryClient.invalidateQueries({ queryKey: ["allergies", user?.id] });
     },
   });

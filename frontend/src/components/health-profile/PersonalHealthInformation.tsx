@@ -78,6 +78,7 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
       const saved = await mutation.mutateAsync(payload);
       await queryClient.cancelQueries({ queryKey, exact: true });
       queryClient.setQueryData(queryKey, saved);
+      void queryClient.invalidateQueries({ queryKey: ["dashboard", userId] });
       form.reset(formValues(saved), {
         keepDirtyValues: false,
       });

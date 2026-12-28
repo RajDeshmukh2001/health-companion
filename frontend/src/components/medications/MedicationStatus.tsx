@@ -32,6 +32,7 @@ export default function MedicationStatus({ medication }: { medication: Medicatio
             ? { ...old, items: old.items.map((item) => (item.id === updated.id ? updated : item)) }
             : old,
       );
+      void client.invalidateQueries({ queryKey: ["dashboard", user?.id] });
       void client.invalidateQueries({ queryKey: ["medications", user?.id] });
     },
     onError: () =>

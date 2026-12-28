@@ -40,6 +40,7 @@ export default function MedicalConditions() {
     onSuccess: () => {
       toast.add({ type: "success", title: "Medical condition added successfully." });
       setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["dashboard", user?.id] });
       return queryClient.invalidateQueries({ queryKey: ["medical-conditions", user?.id] });
     },
   });
