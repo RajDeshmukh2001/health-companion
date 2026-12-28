@@ -17,7 +17,25 @@ import {
   type HealthProfileFormValues,
   today,
 } from "@/schemas/health-profile-schema";
-import { createHealthProfile, getHealthProfile } from "@/services/health-profile-service";
+import {
+  getHealthProfile,
+  normalizeHealthProfile,
+  saveHealthProfile,
+} from "@/services/health-profile-service";
+
+type SavedProfile = Awaited<ReturnType<typeof getHealthProfile>>;
+
+function formValues(profile: SavedProfile): HealthProfileFormValues {
+  return {
+    date_of_birth: profile?.date_of_birth ?? "",
+    biological_sex: profile?.biological_sex ?? "",
+    blood_group: profile?.blood_group ?? "",
+    height_cm: profile?.height_cm ?? "",
+    weight_kg: profile?.weight_kg ?? "",
+    systolic_bp: profile?.systolic_bp?.toString() ?? "",
+    diastolic_bp: profile?.diastolic_bp?.toString() ?? "",
+  };
+}
 
 const PersonalHealthInformation = ({ userId }: { userId: string }) => {
   const locked = useRef(false);
@@ -29,63 +47,56 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
     queryFn: ({ signal }) => getHealthProfile(signal),
   });
 
-  const mutation = useMutation({
-    mutationFn: createHealthProfile,
-    retry: false,
-    gcTime: 0,
-    onSuccess: () => {
-      toast.add({ type: "success", title: "Health profile created successfully." });
-      return queryClient.invalidateQueries({ queryKey, exact: true });
-    },
-  });
-
+  const savedValues = formValues(profile.data ?? null);
   const form = useForm<HealthProfileFormValues>({
     resolver: zodResolver(healthProfileFormSchema),
-    defaultValues: {
-      date_of_birth: "",
-      biological_sex: "",
-      blood_group: "",
-      height_cm: "",
-      weight_kg: "",
-      systolic_bp: "",
-      diastolic_bp: "",
-    },
-    values: profile.data
-      ? {
-          date_of_birth: profile.data.date_of_birth ?? "",
-          biological_sex: profile.data.biological_sex ?? "",
-          blood_group: profile.data.blood_group ?? "",
-          height_cm: profile.data.height_cm ?? "",
-          weight_kg: profile.data.weight_kg ?? "",
-          systolic_bp: profile.data.systolic_bp?.toString() ?? "",
-          diastolic_bp: profile.data.diastolic_bp?.toString() ?? "",
-        }
-      : undefined,
+    values: savedValues,
+    resetOptions: { keepDirtyValues: true },
   });
-
-  const conflict = axios.isAxiosError(mutation.error) && mutation.error.response?.status === 409;
-  const disabled =
-    !profile.isSuccess ||
-    profile.isFetching ||
-    form.formState.isSubmitting ||
-    mutation.isPending ||
-    mutation.isSuccess ||
-    conflict;
+  const { isDirty, isSubmitting } = form.formState;
+  const mutation = useMutation({
+    mutationFn: (payload: ReturnType<typeof normalizeHealthProfile>) =>
+      saveHealthProfile(payload, profile.data ? "put" : "post"),
+    retry: false,
+    gcTime: 0,
+  });
+  const disabled = !profile.isSuccess || profile.isFetching || isSubmitting || mutation.isPending;
 
   async function onSubmit(values: HealthProfileFormValues) {
     if (locked.current || disabled) return;
+    const payload = normalizeHealthProfile(values);
+    if (
+      profile.data &&
+      (!isDirty || JSON.stringify(payload) === JSON.stringify(normalizeHealthProfile(savedValues)))
+    ) {
+      toast.add({ type: "info", title: "No changes to update." });
+      return;
+    }
+
     locked.current = true;
     try {
-      await mutation.mutateAsync(values);
-    } catch (error) {
-      toast.add({
-        type: axios.isAxiosError(error) && error.response?.status === 409 ? "warning" : "error",
-        title:
-          axios.isAxiosError(error) && error.response?.status === 409
-            ? "A health profile already exists."
-            : "Unable to save your profile. Please try again.",
+      const saved = await mutation.mutateAsync(payload);
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData(queryKey, saved);
+      form.reset(formValues(saved), {
+        keepDirtyValues: false,
       });
-      if (!axios.isAxiosError(error) || error.response?.status !== 409) locked.current = false;
+      toast.add({
+        type: "success",
+        title: profile.data
+          ? "Health profile updated successfully."
+          : "Health profile created successfully.",
+      });
+    } catch (error) {
+      const conflict = axios.isAxiosError(error) && error.response?.status === 409;
+      toast.add({
+        type: conflict ? "warning" : "error",
+        title: conflict
+          ? "A health profile already exists."
+          : "Unable to save your profile. Please try again.",
+      });
+    } finally {
+      locked.current = false;
     }
   }
 
@@ -103,17 +114,13 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
           <p className="page-description">Structured baseline used by the AI Health Assistant.</p>
         </div>
 
-        <Button
-          type="submit"
-          disabled={disabled || !!profile.data}
-          className="self-start py-4 sm:self-auto"
-        >
+        <Button type="submit" disabled={disabled} className="self-start py-4 sm:self-auto">
           {mutation.isPending ? (
             <LoaderCircle className="animate-spin" aria-hidden="true" />
           ) : (
             <Save aria-hidden="true" />
           )}
-          {mutation.isPending ? "Saving..." : "Save Profile"}
+          {mutation.isPending ? "Saving..." : profile.data ? "Update Profile" : "Save Profile"}
         </Button>
       </div>
 

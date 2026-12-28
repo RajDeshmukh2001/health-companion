@@ -94,6 +94,31 @@ async def create_health_profile(
   return response
 
 
+@router.put("", response_model=HealthProfileResponse)
+async def update_health_profile(
+  payload: HealthProfileCreate, current_user: CurrentUser, db: DBSession
+) -> HealthProfileResponse:
+  try:
+    profile = await db.get(HealthProfile, current_user.id, with_for_update=True)
+    if profile is None:
+      raise HTTPException(status_code=404, detail="Health profile not found.")
+
+    values = payload.model_dump()
+    if all(getattr(profile, name) == value for name, value in values.items()):
+      return HealthProfileResponse.model_validate(profile)
+
+    for name, value in values.items():
+      setattr(profile, name, value)
+    await db.flush()
+    await db.refresh(profile)
+    response = HealthProfileResponse.model_validate(profile)
+    await db.commit()
+  except SQLAlchemyError as exc:
+    await db.rollback()
+    raise HTTPException(status_code=503, detail="Unable to update health profile.") from exc
+  return response
+
+
 @router.post(
   "/conditions", response_model=MedicalConditionResponse, status_code=status.HTTP_201_CREATED
 )

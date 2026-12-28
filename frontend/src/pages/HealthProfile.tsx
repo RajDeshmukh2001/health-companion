@@ -11,7 +11,7 @@ export default function HealthProfile() {
 
   return (
     <main className="mx-auto page-content max-w-7xl flex-1 sm:space-y-8 lg:p-8">
-      <PersonalHealthInformation userId={user.id} />
+      <PersonalHealthInformation key={user.id} userId={user.id} />
 
       <div key={user.id} className="grid w-full grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
         <MedicalConditions />
