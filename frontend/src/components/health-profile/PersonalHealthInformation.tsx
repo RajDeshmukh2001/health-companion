@@ -78,7 +78,9 @@ const PersonalHealthInformation = ({ userId }: { userId: string }) => {
       const saved = await mutation.mutateAsync(payload);
       await queryClient.cancelQueries({ queryKey, exact: true });
       queryClient.setQueryData(queryKey, saved);
-      form.reset(formValues(saved));
+      form.reset(formValues(saved), {
+        keepDirtyValues: false,
+      });
       toast.add({
         type: "success",
         title: profile.data
