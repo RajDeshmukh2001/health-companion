@@ -28,10 +28,16 @@ class Settings(BaseSettings):
   db_password: SecretStr
   db_ssl_mode: Literal["disable", "require", "verify-ca", "verify-full"] = "disable"
   db_ssl_root_cert: str | None = None
+
+  # Supabase configuration
   supabase_url: str
   supabase_secret_key: SecretStr = Field(min_length=1)
   supabase_storage_bucket: str = Field(min_length=1)
   supabase_jwt_audience: str = "authenticated"
+
+  # LLM
+  ai_api_key: SecretStr
+  model: str
 
   @property
   def database_url(self) -> URL:

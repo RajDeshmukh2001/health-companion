@@ -115,10 +115,7 @@ const MedicalRecordsTable = ({ records, page, onPageChange }: MedicalRecordsTabl
                     <TableCell className="max-w-72 px-4 py-3.5 text-title-md break-all whitespace-normal">
                       <span className="flex items-center gap-2">
                         {record.mime_type === "application/pdf" ? (
-                          <FileText
-                            className="size-4 shrink-0 text-primary text-red-500"
-                            aria-hidden="true"
-                          />
+                          <FileText className="size-4 shrink-0 text-red-500" aria-hidden="true" />
                         ) : (
                           <FileImage className="size-4 shrink-0 text-primary" aria-hidden="true" />
                         )}

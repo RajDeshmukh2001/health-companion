@@ -153,16 +153,26 @@ DB_PORT=5432
 DB_NAME=postgres
 DB_USER=YOUR_SESSION_POOLER_USERNAME
 DB_PASSWORD=YOUR_DATABASE_PASSWORD
+
 DB_SSL_MODE=verify-full
 DB_SSL_ROOT_CERT=certs/supabase-ca.crt
+
 SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 SUPABASE_SECRET_KEY=sb_secret_your_backend_only_key
 SUPABASE_STORAGE_BUCKET=medical-records
 SUPABASE_JWT_AUDIENCE=authenticated
+
 CORS_ORIGINS=["http://localhost:5173"]
+
+AI_API_KEY=your_api_key
+MODEL=your_model_name
 ```
 
 Use the raw database password; SQLAlchemy constructs the URL. Use the CA certificate for your own project at the configured path. The existing example contains local host/port placeholders; replace them for Supabase. Never commit `.env`, private keys or credentials. A public CA certificate is not a private key.
+
+The configured model must support multimodal document extraction. The current implementation uses the Google Gemini SDK. Using another AI provider requires a compatible extraction service implementation.
+
+For existing installations, add any missing environment variables without overwriting existing configuration.
 
 ### 5. Apply Database Migrations
 
