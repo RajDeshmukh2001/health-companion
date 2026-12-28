@@ -41,6 +41,7 @@ function MedicationPage({ userId }: { userId: string }) {
       toast.add({ type: "success", title: "Medication added successfully." });
       setOpen(false);
       setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["dashboard", userId] });
       void queryClient.invalidateQueries({ queryKey: ["medications", userId] });
     },
   });

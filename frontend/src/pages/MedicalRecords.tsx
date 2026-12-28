@@ -22,6 +22,7 @@ function MedicalRecordsContent({ userId }: { userId: string }) {
 
   function handleUploadSuccess() {
     setPage(1);
+    void queryClient.invalidateQueries({ queryKey: ["dashboard", userId] });
 
     void queryClient.invalidateQueries({
       queryKey: ["medical-records", userId],
