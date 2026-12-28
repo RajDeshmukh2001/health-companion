@@ -123,7 +123,7 @@ def extract_pdf_pages(data: bytes) -> list[tuple[int, str, bytes | None]]:
   pages: list[tuple[int, str, bytes | None]] = []
 
   for index, page in enumerate(reader.pages):
-    text = page.extract_text(extraction_mode="layout").strip()
+    text = page.extract_text(extraction_mode="layout", layout_mode_strip_rotated=False).strip()
 
     page_bytes = None
 
