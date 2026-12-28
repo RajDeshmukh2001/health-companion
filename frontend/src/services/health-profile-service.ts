@@ -16,13 +16,22 @@ export async function getHealthProfile(signal?: AbortSignal) {
   }
 }
 
-export async function createHealthProfile(values: HealthProfileFormValues) {
-  const payload = Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [
-      key,
-      value && (key === "systolic_bp" || key === "diastolic_bp") ? Number(value) : value || null,
-    ]),
-  );
-  const { data } = await api.post<unknown>("/health-profile", payload);
+export function normalizeHealthProfile(values: HealthProfileFormValues) {
+  return {
+    date_of_birth: values.date_of_birth,
+    biological_sex: values.biological_sex,
+    blood_group: values.blood_group || null,
+    height_cm: values.height_cm ? Number(values.height_cm) : null,
+    weight_kg: values.weight_kg ? Number(values.weight_kg) : null,
+    systolic_bp: values.systolic_bp ? Number(values.systolic_bp) : null,
+    diastolic_bp: values.diastolic_bp ? Number(values.diastolic_bp) : null,
+  };
+}
+
+export async function saveHealthProfile(
+  payload: ReturnType<typeof normalizeHealthProfile>,
+  method: "post" | "put",
+) {
+  const { data } = await api[method]<unknown>("/health-profile", payload);
   return healthProfileResponseSchema.parse(data);
 }
